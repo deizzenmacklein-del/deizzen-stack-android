@@ -13,6 +13,7 @@ import {
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, F } from '../theme';
+import { useAuthScroll } from './AuthCard';
 
 const GLOW = ['#35E2FF', '#4F8CFF', '#A05CFF', '#FF5FA2', '#35E2FF'];
 
@@ -25,20 +26,20 @@ function FocusGlow({ active, radius, children }: { active: boolean; radius: numb
       return;
     }
     const loop = Animated.loop(
-      Animated.timing(spin, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: true }),
+      Animated.timing(spin, { toValue: 1, duration: 1500, easing: Easing.linear, useNativeDriver: true }),
     );
     loop.start();
     return () => loop.stop();
   }, [active, spin]);
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   return (
-    <View style={[glowStyles.wrap, { borderRadius: radius }]}>
+    <View style={[glowStyles.wrap, { borderRadius: radius }, active && glowStyles.wrapActive]}>
       {active ? (
         <Animated.View style={[glowStyles.spin, { transform: [{ rotate }] }]}>
           <LinearGradient colors={GLOW as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={glowStyles.gradient} />
         </Animated.View>
       ) : null}
-      <View style={[glowStyles.inner, { borderRadius: radius - 1, borderColor: active ? 'transparent' : 'rgba(110,190,255,0.4)' }]}>
+      <View style={[glowStyles.inner, { borderRadius: radius - 2, borderColor: active ? 'transparent' : 'rgba(110,190,255,0.45)', backgroundColor: active ? 'rgba(6,24,58,0.86)' : 'rgba(5,18,46,0.78)' }]}>
         {children}
       </View>
     </View>
@@ -46,10 +47,11 @@ function FocusGlow({ active, radius, children }: { active: boolean; radius: numb
 }
 
 const glowStyles = StyleSheet.create({
-  wrap: { padding: 1.5, overflow: 'hidden' },
-  spin: { position: 'absolute', top: -40, left: -40, right: -40, bottom: -40 },
+  wrap: { padding: 2, overflow: 'hidden' },
+  wrapActive: { shadowColor: '#8B5CF6', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  spin: { position: 'absolute', top: -60, left: -60, right: -60, bottom: -60 },
   gradient: { flex: 1 },
-  inner: { borderWidth: 1.2, backgroundColor: 'rgba(5,18,46,0.78)', overflow: 'hidden' },
+  inner: { borderWidth: 1.4, overflow: 'hidden' },
 });
 
 export type FieldProps = {
@@ -89,6 +91,7 @@ export const Field = forwardRef<React.ComponentRef<typeof TextInput>, FieldProps
   const [focused, setFocused] = useState(false);
   const [show, setShow] = useState(false);
   const isPassword = secure;
+  const authScroll = useAuthScroll();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -112,7 +115,10 @@ export const Field = forwardRef<React.ComponentRef<typeof TextInput>, FieldProps
             returnKeyType={returnKeyType}
             onSubmitEditing={onSubmitEditing}
             blurOnSubmit={blurOnSubmit ?? (returnKeyType !== 'next')}
-            onFocus={() => setFocused(true)}
+            onFocus={() => {
+              setFocused(true);
+              setTimeout(() => authScroll?.scrollRef.current?.scrollToEnd({ animated: true }), 80);
+            }}
             onBlur={() => setFocused(false)}
           />
           {isPassword ? (

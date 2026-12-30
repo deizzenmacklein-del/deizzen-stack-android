@@ -65,7 +65,7 @@ export function Screen({
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 6 : 0}>
         <ScrollView
           style={k.scroll}
-          contentContainerStyle={[k.content, { paddingTop: title ? 6 : topInset + 6 }]}
+          contentContainerStyle={[k.content, { paddingTop: title ? 6 : topInset + 6, paddingBottom: 32 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
@@ -174,19 +174,19 @@ function KFocusGlow({ active, radius, children }: { active: boolean; radius: num
   const spin = React.useRef(new Animated.Value(0)).current;
   React.useEffect(() => {
     if (!active) { spin.stopAnimation(); spin.setValue(0); return; }
-    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: true }));
+    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 1500, easing: Easing.linear, useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
   }, [active, spin]);
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   return (
-    <View style={{ borderRadius: radius, padding: 1.5, overflow: 'hidden' }}>
+    <View style={{ borderRadius: radius, padding: 2, overflow: 'hidden', ...(active ? { shadowColor: '#8B5CF6', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 } : {}) }}>
       {active ? (
-        <Animated.View style={{ position: 'absolute', top: -40, left: -40, right: -40, bottom: -40, transform: [{ rotate }] }}>
+        <Animated.View style={{ position: 'absolute', top: -60, left: -60, right: -60, bottom: -60, transform: [{ rotate }] }}>
           <LinearGradient colors={['#35E2FF', '#4F8CFF', '#A05CFF', '#FF5FA2', '#35E2FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />
         </Animated.View>
       ) : null}
-      <View style={{ borderRadius: radius - 1, borderWidth: 1.2, borderColor: active ? 'transparent' : 'rgba(110,190,255,0.4)', backgroundColor: 'rgba(5,18,46,0.78)', overflow: 'hidden' }}>
+      <View style={{ borderRadius: radius - 1, borderWidth: 1.4, borderColor: active ? 'transparent' : 'rgba(110,190,255,0.45)', backgroundColor: active ? 'rgba(6,24,58,0.86)' : 'rgba(5,18,46,0.78)', overflow: 'hidden' }}>
         {children}
       </View>
     </View>
