@@ -3,8 +3,8 @@
   "version": "1.0.3",
   "branch": "preview",
   "channel": "preview",
-  "groupId": "2109a749-95d6-4c16-9234-58c086839c58",
-  "commit": "9669a65b7b0f2b33cea26a28ff4b91f958934cbe",
-  "publishedAt": "2026-12-30T09:46:23.620Z",
+  "groupId": "1edf3cc5-530c-4200-9572-ffed7bc748fd",
+  "commit": "f312cdbf17c8d54604709de68e14c81800aad1e0",
+  "publishedAt": "2026-12-30T10:25:17.467Z",
   "apkRelease": "https://github.com/deizzenmacklein-del/deizzen-stack-android/releases/latest"
 }
