@@ -50,11 +50,13 @@ export function ProfileScreen({
   me,
   photoUri,
   onSignOut,
+  onConnectTelegram,
 }: {
   topInset: number;
   me: MeData | null;
   photoUri: string | null;
   onSignOut: () => void;
+  onConnectTelegram: () => void;
 }) {
   const [status, setStatus] = useState<Status>({ state: 'idle' });
   const busy = status.state === 'checking' || status.state === 'downloading';
@@ -94,6 +96,34 @@ export function ProfileScreen({
           </Text>
           <Text style={styles.meta}>{meta}</Text>
         </View>
+      </GlowCard>
+
+      <GlowCard radius={22} style={styles.card} contentStyle={styles.updatesCard}>
+        <Text style={styles.sectionTitle}>Telegram bot</Text>
+        {me?.linked ? (
+          <Text style={styles.botText}>
+            Connected. Your plan, days left and accounts come from your Telegram bot account.
+          </Text>
+        ) : (
+          <>
+            <Text style={styles.botText}>
+              {me?.status === 'pending'
+                ? 'Waiting for approval. After approval you can create accounts.'
+                : 'Connect your Telegram bot account to bring in your plan, days left and accounts.'}
+            </Text>
+            <Pressable onPress={onConnectTelegram} accessibilityRole="button" accessibilityLabel="Connect Telegram bot">
+              <LinearGradient
+                colors={['#4FB4FF', '#1F6BFF', '#0F3FD8']}
+                start={{ x: 0.1, y: 0 }}
+                end={{ x: 0.9, y: 1 }}
+                style={styles.button}
+              >
+                <MaterialCommunityIcons name="link-variant" size={20} color={C.white} />
+                <Text style={styles.buttonText}>Connect Telegram bot</Text>
+              </LinearGradient>
+            </Pressable>
+          </>
+        )}
       </GlowCard>
 
       <GlowCard radius={22} style={styles.card} contentStyle={styles.updatesCard}>
@@ -183,6 +213,7 @@ const styles = StyleSheet.create({
   meta: { fontFamily: F.r, fontSize: 13, color: C.textDim, marginTop: 2 },
   updatesCard: { padding: 16 },
   sectionTitle: { fontFamily: F.s, fontSize: 17, color: C.white, marginBottom: 8 },
+  botText: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: C.textDim },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

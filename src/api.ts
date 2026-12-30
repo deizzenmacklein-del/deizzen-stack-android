@@ -1,4 +1,4 @@
-import type { HealthData, MeData, PairingStart, StatsData } from './auth/types';
+import type { HealthData, MeData, StatsData } from './auth/types';
 
 export const API_BASE = 'https://panel.deizzen.net/api';
 
@@ -26,7 +26,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string, 
         } catch {
           // ignore
         }
-        reject(new ApiError(0, 'Not available'));
+        reject(new ApiError(0, 'offline'));
       }, timeoutMs);
     });
     const res = await Promise.race([
@@ -41,19 +41,24 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string, 
       data = null;
     }
     if (!res.ok) {
-      const msg = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : 'Not available';
-      throw new ApiError(res.status, msg || 'Not available');
+      const msg = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : '';
+      throw new ApiError(res.status, msg || 'server_error');
     }
     if (data && typeof data === 'object' && 'error' in data) {
-      throw new ApiError(res.status, 'Not available');
+      throw new ApiError(res.status, String((data as { error: unknown }).error));
     }
     return data as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;
-    throw new ApiError(0, 'Not available');
+    throw new ApiError(0, 'offline');
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+export interface AuthResult {
+  token: string;
+  me: MeData;
 }
 
 export function fetchHealth(): Promise<HealthData> {
@@ -72,20 +77,30 @@ export function fetchUnread(token: string): Promise<{ unread: number }> {
   return request<{ unread: number }>('/notifications/unread', {}, token);
 }
 
-export function startPairing(): Promise<PairingStart> {
-  return request<PairingStart>('/pair/start', { method: 'POST', body: '{}' });
+export function appSignup(username: string, password: string): Promise<AuthResult> {
+  return request<AuthResult>('/app/signup', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
 }
 
-export function claimPairing(pairingId: string): Promise<{ token: string }> {
-  return request<{ token: string }>(
-    '/pair/claim',
-    {
-      method: 'POST',
-      body: JSON.stringify({ pairing_id: pairingId }),
-    },
-    undefined,
-    6000,
-  );
+export function appLogin(username: string, password: string): Promise<AuthResult> {
+  return request<AuthResult>('/app/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+export function appLogout(token: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>('/app/logout', { method: 'POST', body: '{}' }, token, 5000);
+}
+
+export function updateProfileName(token: string, name: string): Promise<{ me: MeData }> {
+  return request<{ me: MeData }>('/app/profile', { method: 'POST', body: JSON.stringify({ name }) }, token);
+}
+
+export function importAppId(token: string, appId: string): Promise<{ me: MeData }> {
+  return request<{ me: MeData }>('/app/import', { method: 'POST', body: JSON.stringify({ app_id: appId }) }, token);
 }
 
 export function revokeToken(token: string): Promise<{ revoked: boolean }> {

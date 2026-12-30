@@ -88,6 +88,10 @@ export function ProfileCard({ me, photoUri, onPickPhoto, onOpenProfile }: Props)
               Days Left: <Text style={styles.daysBold}>{days}</Text>
             </Text>
           </View>
+
+          {me && !me.linked && me.status === 'pending' ? (
+            <Text style={styles.pending}>Waiting for approval</Text>
+          ) : null}
         </View>
 
         <MaterialCommunityIcons name="chevron-right" size={28} color="#E2EEFF" />
@@ -162,4 +166,5 @@ const styles = StyleSheet.create({
   daysRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   days: { fontFamily: F.r, fontSize: 14, color: '#E6EFFF', marginLeft: 7 },
   daysBold: { fontFamily: F.s, color: C.white },
+  pending: { fontFamily: F.m, fontSize: 11.5, color: C.gold, marginTop: 3 },
 });

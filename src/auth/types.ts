@@ -1,12 +1,5 @@
-export interface PairingStart {
-  pairing_id: string;
-  code: string;
-  expires_in: number;
-  bot_url: string;
-}
-
 export interface MeData {
-  tg_id: number;
+  tg_id: number | null;
   first_name: string;
   username: string;
   status: string;
@@ -14,6 +7,9 @@ export interface MeData {
   plan: string;
   days_left: number;
   subscription_active: boolean;
+  app_username?: string;
+  linked?: boolean;
+  approved?: boolean;
 }
 
 export interface StatsData {

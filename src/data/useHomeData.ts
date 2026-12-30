@@ -12,7 +12,7 @@ export interface HomeScreenData {
 
 const EMPTY: HomeScreenData = { health: null, me: null, stats: null, unread: null, loading: false };
 
-export function useHomeData(token: string | null) {
+export function useHomeData(token: string | null, refreshKey = 0) {
   const [data, setData] = useState<HomeScreenData>(EMPTY);
 
   const load = useCallback(async () => {
@@ -33,11 +33,11 @@ export function useHomeData(token: string | null) {
   }, [token]);
 
   useEffect(() => {
-    setData(EMPTY);
+    setData((prev) => (token ? prev : EMPTY));
     if (token) {
       load();
     }
-  }, [token, load]);
+  }, [token, refreshKey, load]);
 
   return data;
 }
