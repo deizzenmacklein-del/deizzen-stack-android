@@ -40,6 +40,9 @@ export function ProfileScreen({
   onOpenNotifications,
   onOpenInfo,
   onReload,
+  pushStatus,
+  pushMessage,
+  onEnablePush,
 }: {
   topInset: number;
   token: string;
@@ -52,6 +55,9 @@ export function ProfileScreen({
   onOpenNotifications: () => void;
   onOpenInfo: (topic: InfoTopic) => void;
   onReload: () => void;
+  pushStatus: 'idle' | 'checking' | 'on' | 'denied' | 'unsupported' | 'error';
+  pushMessage: string;
+  onEnablePush: () => void;
 }) {
   const { show } = useToast();
   const { status, busy, onCheck } = useUpdateCheck();
@@ -281,6 +287,33 @@ export function ProfileScreen({
               onPress={() => run(`alert-${key}`, () => apiPost('/app/profile/alerts', { key, value: profile?.alerts?.[key] === false }, token))}
             />
           ))}
+        </BtnRow>
+        <Row
+          label="Phone alerts"
+          value={
+            profile?.push?.devices
+              ? `On (${profile.push.devices} device${profile.push.devices === 1 ? '' : 's'})`
+              : pushStatus === 'on'
+                ? 'On'
+                : 'Off'
+          }
+          icon="cellphone"
+        />
+        {pushStatus === 'unsupported' || pushStatus === 'denied' || pushStatus === 'error' || pushStatus === 'checking' ? (
+          <Notice
+            message={pushStatus === 'checking' ? 'Checking phone alerts…' : pushMessage}
+            tone={pushStatus === 'error' || pushStatus === 'denied' ? 'warn' : 'info'}
+          />
+        ) : null}
+        <Text style={styles.botText}>
+          Payment decisions are always sent as phone alerts. Expiry, data and announcements follow the switches above.
+        </Text>
+        <BtnRow>
+          <Btn
+            label={pushStatus === 'checking' ? 'Checking phone alerts…' : 'Turn on phone alerts'}
+            icon="bell-ring-outline"
+            onPress={onEnablePush}
+          />
         </BtnRow>
       </Card>
 

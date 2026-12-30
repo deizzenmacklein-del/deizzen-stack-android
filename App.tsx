@@ -28,6 +28,8 @@ import { useAuth, useProfilePhoto } from './src/auth';
 import type { MeData } from './src/auth/types';
 import { updateProfileName } from './src/api';
 import { useHomeData } from './src/data';
+import * as Notifications from 'expo-notifications';
+import { configurePush, disablePush, enablePush, type PushStatus } from './src/push';
 import { C, F } from './src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -63,6 +65,7 @@ function Root() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [accountsKey, setAccountsKey] = useState(0);
   const [overlay, setOverlay] = useState<Overlay>(null);
+  const [pushInfo, setPushInfo] = useState<{ status: PushStatus; message: string }>({ status: 'idle', message: '' });
   const [createProtocol, setCreateProtocol] = useState('');
   const data = useHomeData(state.token, refreshKey);
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
@@ -70,6 +73,36 @@ function Root() {
     setRefreshKey((k) => k + 1);
     setAccountsKey((k) => k + 1);
   }, []);
+
+  // Phone push alerts: set up channels once, then register this device when signed in.
+  useEffect(() => {
+    configurePush();
+  }, []);
+
+  useEffect(() => {
+    const tok = state.token;
+    if (!tok) {
+      setPushInfo({ status: 'idle', message: '' });
+      return;
+    }
+    let alive = true;
+    enablePush(tok).then((res) => {
+      if (alive) setPushInfo(res);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [state.token]);
+
+  useEffect(() => {
+    const tok = state.token;
+    if (!tok) return;
+    const sub = Notifications.addNotificationResponseReceivedListener(() => {
+      setOverlay({ kind: 'notifications' });
+      refresh();
+    });
+    return () => sub.remove();
+  }, [state.token, refresh]);
 
   const onPickPhoto = useCallback(() => {
     pickPhoto().then((err) => {
@@ -101,6 +134,8 @@ function Root() {
   );
 
   const onSignOut = useCallback(async () => {
+    const tok = state.token;
+    if (tok) await disablePush(tok);
     await clearPhoto();
     await signOut();
     setOnboarding(null);
@@ -108,7 +143,17 @@ function Root() {
     setTab('home');
     setOverlay(null);
     setAuthStep('landing');
-  }, [clearPhoto, signOut]);
+  }, [clearPhoto, signOut, state.token]);
+
+  const onEnablePush = useCallback(async () => {
+    const tok = state.token;
+    if (!tok) return;
+    setPushInfo({ status: 'checking', message: '' });
+    const res = await enablePush(tok);
+    setPushInfo(res);
+    if (res.message) show(res.message);
+    refresh();
+  }, [state.token, show, refresh]);
 
   const changeTab = useCallback((key: TabKey) => {
     setOverlay(null);
@@ -306,6 +351,9 @@ function Root() {
         onOpenNotifications={() => setOverlay({ kind: 'notifications' })}
         onOpenInfo={(topic) => setOverlay({ kind: 'info', topic })}
         onReload={refresh}
+        pushStatus={pushInfo.status}
+        pushMessage={pushInfo.message}
+        onEnablePush={onEnablePush}
       />
     );
   }

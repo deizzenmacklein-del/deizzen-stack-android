@@ -188,3 +188,29 @@ export function importAppId(token: string, appId: string): Promise<{ me: MeData 
 export function revokeToken(token: string): Promise<{ revoked: boolean }> {
   return request<{ revoked: boolean }>('/pair/revoke', { method: 'POST', body: '{}' }, token, 5000);
 }
+
+export function registerPushToken(
+  authToken: string,
+  pushToken: string,
+  deviceId: string,
+  platform: string,
+): Promise<{ ok: boolean; devices: number }> {
+  return request<{ ok: boolean; devices: number }>(
+    '/app/push/register',
+    { method: 'POST', body: JSON.stringify({ token: pushToken, device_id: deviceId, platform }) },
+    authToken,
+  );
+}
+
+export function unregisterPushToken(
+  authToken: string,
+  pushToken: string,
+  deviceId = '',
+): Promise<{ ok: boolean; devices: number }> {
+  return request<{ ok: boolean; devices: number }>(
+    '/app/push/unregister',
+    { method: 'POST', body: JSON.stringify({ token: pushToken, device_id: deviceId }) },
+    authToken,
+    6000,
+  );
+}

@@ -177,8 +177,9 @@ Bot text functions map to app copy in these places:
 
 ## 9. Known gaps or not working (honest list)
 
-1. **Phone push alerts (Firebase)**: not set up. In-app bell/unread counts work from real data. Push needs a Firebase
-   project and `google-services.json` in the build (native change → new APK). See final report for exact steps.
+1. **Phone push alerts (Firebase)**: server + app code are built (see `docs/PUSH_SETUP.md`). Push delivery still
+   needs the owner's Firebase project: `google-services.json` in the repo root and the FCM V1 key uploaded to Expo
+   credentials. Until then the app shows "Phone alerts are not set up in this app build yet"; in-app bell works.
 2. **OS-level actions cannot be tested off the VPS**: real `useradd/chpasswd/chage/userdel`, Xray config reload,
    `tc` speed limits, torrent blocking, backup create/restore, speed test engine, live SSH/Xray online counts and
    protocol checks depend on the server's systemd/Xray/Linux tools. The API code calls the same bot helpers; the

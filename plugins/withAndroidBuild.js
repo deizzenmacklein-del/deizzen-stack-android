@@ -2,6 +2,8 @@
 // It changes the generated android/gradle.properties at prebuild time, so the
 // android folder stays generated (not committed).
 
+const fs = require('fs');
+const path = require('path');
 const { withGradleProperties, withAndroidManifest } = require('expo/config-plugins');
 
 // DEIZZEN_ABIS is set in eas.json per build profile. Default: arm64-v8a, the
@@ -35,6 +37,13 @@ module.exports = function withAndroidBuild(config) {
     }
     return cfg;
   });
+  // Firebase phone alerts: when google-services.json is in the project root,
+  // point the Android build at it. Without the file the app still builds and
+  // runs; push is simply not available in that build.
+  const gsPath = path.resolve(process.cwd(), 'google-services.json');
+  if (fs.existsSync(gsPath)) {
+    config.android = { ...(config.android || {}), googleServicesFile: './google-services.json' };
+  }
   // Test builds that point at a local http backend need cleartext HTTP.
   // Release builds use https and are not changed.
   if ((process.env.EXPO_PUBLIC_API_BASE || '').startsWith('http://')) {
