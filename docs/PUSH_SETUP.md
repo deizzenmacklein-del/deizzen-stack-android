@@ -48,3 +48,25 @@
 - In-app notifications (bell + Notifications screen) work now.
 - The server side must be deployed with the VPS command in the final report before any push can be sent, because
   `/api/app/push/register` and the workers live in the new server `main`.
+
+## What was verified (and what was not)
+
+Verified on 2026-12-30:
+- Server: `python3 -m unittest lib.stack.test_api.test_app_push -v` → 9 tests OK (fake Expo endpoint):
+  token register/validate/replace/unregister, payment decision push (grant/reject), broadcast and notice push,
+  alert switches (announcements/data/expiry off stops push; payments always pass), data 80 %/100 % once per level
+  and re-armed by top-up, 12-hour expiry + expired + plan-ending alerts, dead token (`DeviceNotRegistered`) removed,
+  bot `bs.notify` push hook for a Telegram-linked app account, and network failure never breaking an API request.
+  Existing `test_app_features` (10 tests) still pass.
+- App on Android 13 emulator (test APK build 17, version 1.0.4 / versionCode 12, installed over 1.0.3):
+  system notification permission dialog appears after sign-in (`shots/e2e/24-push-launch.png`), Profile shows the
+  Phone alerts row, switches, note and "Turn on phone alerts" (`shots/e2e/26-profile-alerts.png`). Without
+  `google-services.json` the app shows "Phone alerts are not set up in this app build yet" and registers no token
+  (`shots/e2e/27-push-not-set-up.png`, DB `app_push_tokens` = 0). Expected.
+- Release APK build 16 (arm64) built without `google-services.json`: 13,072,001 bytes.
+
+Not verified here (needs your Firebase project and the VPS):
+- A real notification arriving on a phone through Firebase. That needs `google-services.json` in the build and the
+  FCM V1 key in Expo credentials. After those are in place, rebuild the APK and send a test broadcast.
+- Real worker runs on the VPS (`deizzen-stack-expiry.timer`, `deizzen-stack-bandwidth.timer`); the new calls are in
+  place, and the tests call the same functions directly.

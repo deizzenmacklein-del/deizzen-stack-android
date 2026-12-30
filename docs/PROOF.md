@@ -66,6 +66,16 @@ non-admin gets 403 on every admin route.
 | Imported Telegram user (bot App ID → app) | — | API-tested only | HTTP test imports with a real `app_import_ids` row; the live bot is not reachable from the sandbox |
 | Blocked user sees 403 | — | API-tested only | HTTP test `test_09_admin` / `test_10_non_admin_denied` |
 
+## Phone push alerts (added after the first proof run)
+
+| Check | Result | Proof |
+|---|---|---|
+| Server push tests (fake Expo endpoint) | Passed | `test_app_push.py`: Ran 9 tests — OK |
+| Android 13 notification permission dialog on sign-in | Passed | `shots/e2e/24-push-launch.png` |
+| Profile: alert switches + Phone alerts row + Turn on button + note | Passed | `shots/e2e/26-profile-alerts.png` |
+| Build without `google-services.json`: clear "not set up" message, no token saved | Passed (expected) | `shots/e2e/27-push-not-set-up.png`; `app_push_tokens` = 0 |
+| Real push delivered to a phone through Firebase | **Untested** | Needs the owner's Firebase project (see `docs/PUSH_SETUP.md`) |
+
 ## Not working or not verified here
 
 1. **Production server not yet updated.** The live server does not have `/api/app/home` and the other new routes until
