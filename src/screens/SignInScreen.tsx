@@ -7,77 +7,165 @@ import { GlowCard } from '../components/GlowCard';
 import { C, F } from '../theme';
 
 const NOT_AVAILABLE = 'Not available';
+const CODE_EXPIRED = 'Code expired. Get a new code.';
+const SAVE_ERROR = 'Could not save your sign-in on this phone. Tap Retry.';
+const CLAIM_ERROR = 'Could not finish sign-in. Tap Retry.';
+const POLL_MS = 2000;
+const DEFAULT_TTL_S = 300;
 
-export function SignInScreen({ onSignedIn }: { onSignedIn: (token: string) => void }) {
+export function SignInScreen({ onSignedIn }: { onSignedIn: (token: string) => Promise<void> }) {
   const [pairing, setPairing] = useState<PairingStart | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(0);
   const [busy, setBusy] = useState(false);
-  const settled = useRef(false);
+  const [startError, setStartError] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState(false);
+  const [pollTicket, setPollTicket] = useState(0);
+  const deadline = useRef(0);
+  const finished = useRef(false); // claim done, or claim needs a manual Retry
+  const submitting = useRef(false);
+  const pendingToken = useRef<string | null>(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const begin = useCallback(async () => {
-    setError(null);
+    setStartError(false);
+    setClaimError(null);
+    setSaveError(false);
+    pendingToken.current = null;
+    finished.current = false;
     setPairing(null);
     setBusy(true);
     try {
       const p = await startPairing();
-      setPairing(p);
-      setLeft(p.expires_in);
-    } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : NOT_AVAILABLE);
+      if (!p || typeof p.pairing_id !== 'string' || !p.pairing_id || typeof p.code !== 'string' || !p.code) {
+        throw new Error('bad pairing response');
+      }
+      const ttl = Number(p.expires_in);
+      deadline.current = Date.now() + (ttl > 0 ? ttl : DEFAULT_TTL_S) * 1000;
+      if (mounted.current) {
+        setLeft(Math.ceil((deadline.current - Date.now()) / 1000));
+        setPairing(p);
+      }
+    } catch {
+      if (mounted.current) setStartError(true);
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }, []);
 
+  // Start one pairing code on mount. A new code starts only on a button tap.
   useEffect(() => {
     begin();
   }, [begin]);
 
-  // Countdown for the 5-minute code.
+  // Countdown for the 5-minute code. It never restarts or cancels the claim poll.
   useEffect(() => {
-    if (!pairing || left <= 0) return;
-    const id = setTimeout(() => setLeft((n) => n - 1), 1000);
-    return () => clearTimeout(id);
-  }, [pairing, left]);
+    if (!pairing) return;
+    const tick = () => setLeft(Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 500);
+    return () => clearInterval(id);
+  }, [pairing]);
+
+  // Save the token on this phone, then enter the app. If saving fails, keep
+  // the token and show the error with Retry. Never request a new code.
+  const deliver = useCallback(
+    async (token: string) => {
+      if (submitting.current) return;
+      submitting.current = true;
+      pendingToken.current = token;
+      setSaveError(false);
+      setClaimError(null);
+      try {
+        await onSignedIn(token);
+        pendingToken.current = null;
+      } catch {
+        if (mounted.current) setSaveError(true);
+      } finally {
+        submitting.current = false;
+      }
+    },
+    [onSignedIn],
+  );
 
   // Wait for the bot to confirm, then claim the token on this phone only.
-  // One request at a time with a timeout, so polling can never pile up.
+  // One request at a time. A successful claim is never thrown away.
   useEffect(() => {
-    if (!pairing || left <= 0 || settled.current) return;
+    if (!pairing || finished.current) return;
     let stop = false;
-    let id: ReturnType<typeof setTimeout> | undefined;
-    const tick = async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const loop = async () => {
+      if (stop || finished.current) return;
+      if (Date.now() >= deadline.current) {
+        if (mounted.current) setLeft(0);
+        return;
+      }
       try {
         const res = await claimPairing(pairing.pairing_id);
-        if (!stop && !settled.current && res.token) {
-          settled.current = true;
-          onSignedIn(res.token);
+        if (stop) return;
+        const token = res && typeof res.token === 'string' ? res.token : '';
+        if (!token) {
+          finished.current = true;
+          if (mounted.current) setClaimError(CLAIM_ERROR);
           return;
         }
+        finished.current = true;
+        await deliver(token);
+        return;
       } catch {
-        // not confirmed yet
+        // 409 = the bot has not confirmed yet. Network errors also retry.
       }
-      if (!stop && !settled.current) id = setTimeout(tick, 2000);
+      if (!stop && !finished.current) timer = setTimeout(loop, POLL_MS);
     };
-    id = setTimeout(tick, 2000);
+    timer = setTimeout(loop, POLL_MS);
     return () => {
       stop = true;
-      if (id) clearTimeout(id);
+      if (timer) clearTimeout(timer);
     };
-  }, [pairing, left, onSignedIn]);
+  }, [pairing, pollTicket, deliver]);
+
+  const retrySave = useCallback(() => {
+    const token = pendingToken.current;
+    if (token) deliver(token);
+  }, [deliver]);
+
+  const retryClaim = useCallback(() => {
+    finished.current = false;
+    setClaimError(null);
+    setPollTicket((n) => n + 1);
+  }, []);
 
   const openBot = useCallback(async () => {
     if (!pairing) return;
     try {
       await Linking.openURL(pairing.bot_url || 'https://t.me/');
     } catch {
-      setError('Could not open Telegram. Install Telegram and try again.');
+      setClaimError('Could not open Telegram. Install Telegram and try again.');
     }
   }, [pairing]);
 
   const expired = pairing !== null && left <= 0;
   const code = pairing ? pairing.code : '';
+  const error = claimError ?? (saveError ? SAVE_ERROR : null);
+  const needsRetry = saveError || !!claimError || startError;
+  const blocked = busy || needsRetry || expired;
+
+  const onLinkPress = saveError ? retrySave : claimError ? retryClaim : begin;
+  const linkDisabled = busy || (!needsRetry && !!pairing && !expired);
+  const linkLabel = busy
+    ? 'Getting code…'
+    : needsRetry
+      ? 'Retry'
+      : expired
+        ? 'Get a new code'
+        : 'New code';
 
   return (
     <View style={styles.screen}>
@@ -91,7 +179,7 @@ export function SignInScreen({ onSignedIn }: { onSignedIn: (token: string) => vo
         </Text>
 
         <View style={styles.codeBox}>
-          {error && !pairing ? (
+          {startError && !pairing ? (
             <Text style={styles.error}>{NOT_AVAILABLE}</Text>
           ) : pairing ? (
             <Text style={styles.code}>{code}</Text>
@@ -102,19 +190,31 @@ export function SignInScreen({ onSignedIn }: { onSignedIn: (token: string) => vo
 
         {pairing ? (
           <Text style={styles.meta}>
-            {expired ? 'Code expired. Get a new code.' : `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
+            {expired ? CODE_EXPIRED : `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
           </Text>
         ) : null}
 
         {error && pairing ? <Text style={styles.error}>{error}</Text> : null}
 
-        <Pressable onPress={openBot} disabled={!pairing || expired} style={[styles.btn, (!pairing || expired) && styles.btnOff]} accessibilityRole="button" accessibilityLabel="Open Telegram bot">
+        <Pressable
+          onPress={openBot}
+          disabled={!pairing || blocked}
+          style={[styles.btn, (!pairing || blocked) && styles.btnOff]}
+          accessibilityRole="button"
+          accessibilityLabel="Open Telegram bot"
+        >
           <MaterialCommunityIcons name="send" size={22} color={C.white} />
           <Text style={styles.btnText}>Open Telegram</Text>
         </Pressable>
 
-        <Pressable onPress={begin} disabled={busy || (!!pairing && !expired)} style={styles.linkBtn} accessibilityRole="button" accessibilityLabel="Get a new code">
-          <Text style={styles.linkText}>{busy ? 'Getting code…' : expired ? 'Get a new code' : error && !pairing ? 'Retry' : 'New code'}</Text>
+        <Pressable
+          onPress={onLinkPress}
+          disabled={linkDisabled}
+          style={styles.linkBtn}
+          accessibilityRole="button"
+          accessibilityLabel={linkLabel}
+        >
+          <Text style={styles.linkText}>{linkLabel}</Text>
         </Pressable>
       </GlowCard>
     </View>

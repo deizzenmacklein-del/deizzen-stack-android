@@ -1,49 +1,53 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { revokeToken } from '../api';
 import { clearToken, loadToken, saveToken } from './tokenStore';
 
 export interface AuthState {
   loading: boolean;
   token: string | null;
+  // True when the saved sign-in could not be read. The app shows an error
+  // with Retry. It does not start a new pairing.
+  readError: boolean;
 }
 
-// Absolute limit for the startup token read. loadToken has its own timeout;
-// this is a second guard so the app always reaches sign-in or home.
-const STARTUP_LIMIT_MS = 4500;
-
 export function useAuth() {
-  const [state, setState] = useState<AuthState>({ loading: true, token: null });
+  const [state, setState] = useState<AuthState>({ loading: true, token: null, readError: false });
+  const runId = useRef(0);
 
-  useEffect(() => {
-    let active = true;
-    const limit = setTimeout(() => {
-      if (active) setState((prev) => (prev.loading ? { loading: false, token: prev.token } : prev));
-    }, STARTUP_LIMIT_MS);
-    loadToken()
-      .then((token) => {
-        if (active) setState({ loading: false, token });
-      })
-      .catch(() => {
-        if (active) setState({ loading: false, token: null });
-      });
-    return () => {
-      active = false;
-      clearTimeout(limit);
-    };
+  const restore = useCallback(async () => {
+    const id = ++runId.current;
+    setState((prev) => ({ loading: true, token: prev.token, readError: false }));
+    try {
+      const token = await loadToken();
+      if (id === runId.current) setState({ loading: false, token, readError: false });
+    } catch {
+      if (id === runId.current) setState({ loading: false, token: null, readError: true });
+    }
   }, []);
 
+  useEffect(() => {
+    restore();
+    return () => {
+      runId.current++;
+    };
+  }, [restore]);
+
+  const retryRead = useCallback(() => {
+    restore();
+  }, [restore]);
+
+  // Saves the token on this phone first. If saving fails, the promise rejects
+  // and the sign-in screen shows the error with Retry (no new pairing code).
   const signIn = useCallback(async (token: string) => {
-    try {
-      await saveToken(token);
-    } catch {
-      // The session still works for this run; the token is saved next time.
-    }
-    setState({ loading: false, token });
+    await saveToken(token);
+    runId.current++;
+    setState({ loading: false, token, readError: false });
   }, []);
 
   const signOut = useCallback(async () => {
     const current = state.token;
-    setState({ loading: false, token: null });
+    runId.current++;
+    setState({ loading: false, token: null, readError: false });
     await clearToken();
     if (current) {
       try {
@@ -54,5 +58,5 @@ export function useAuth() {
     }
   }, [state.token]);
 
-  return { state, signIn, signOut };
+  return { state, signIn, signOut, retryRead };
 }

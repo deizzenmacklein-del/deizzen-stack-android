@@ -34,7 +34,7 @@ function Root() {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<TabKey>('home');
   const topInset = Math.max(insets.top, 4);
-  const { state, signIn, signOut } = useAuth();
+  const { state, signIn, signOut, retryRead } = useAuth();
   const data = useHomeData(state.token);
 
   if (state.loading) {
@@ -45,6 +45,16 @@ function Root() {
           <ActivityIndicator color={C.white} />
         </View>
       </View>
+    );
+  }
+
+  if (state.readError) {
+    return (
+      <ErrorScreen
+        title="Saved sign-in not readable"
+        text="The app could not read the sign-in saved on this phone. Tap Retry."
+        onRetry={retryRead}
+      />
     );
   }
 
@@ -76,14 +86,22 @@ function Root() {
   );
 }
 
-function ErrorScreen({ onRetry }: { onRetry: () => void }) {
+function ErrorScreen({
+  onRetry,
+  title = 'Something went wrong',
+  text = 'The app could not start. Tap Retry.',
+}: {
+  onRetry: () => void;
+  title?: string;
+  text?: string;
+}) {
   return (
     <View style={styles.root}>
       <Background />
       <View style={styles.errorWrap}>
         <GlowCard radius={26} style={styles.errorCard} contentStyle={styles.errorCardContent}>
-          <Text style={styles.errorTitle}>Something went wrong</Text>
-          <Text style={styles.errorText}>The app could not start. Tap Retry.</Text>
+          <Text style={styles.errorTitle}>{title}</Text>
+          <Text style={styles.errorText}>{text}</Text>
           <Pressable
             onPress={onRetry}
             style={styles.retryBtn}
