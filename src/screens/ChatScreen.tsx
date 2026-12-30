@@ -101,9 +101,18 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
   useEffect(() => { if (mode === 'people') loadPeople(); }, [mode, loadPeople]);
   useEffect(() => { if (mode === 'room') loadRoom(); }, [mode, loadRoom]);
 
-  // Poll conversations/active dm/room for live-ish updates.
+  // Poll conversations/active dm/room for live-ish updates, with backoff on failure.
+  const [pollError, setPollError] = useState<string | null>(null);
+  const pollBusyRef = useRef(false);
   useEffect(() => {
-    const t = setInterval(async () => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let delay = 4000;
+    const schedule = (ms: number) => { if (alive) timer = setTimeout(run, ms); };
+    async function run() {
+      if (!alive || pollBusyRef.current) { schedule(delay); return; }
+      pollBusyRef.current = true;
+      let ok = true;
       try {
         if (mode === 'chats') await loadConvs();
         if (mode === 'people') await loadPeople();
@@ -129,9 +138,25 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
             try { await markDmRead(token, activeConv.id, res.latest_id || after); onReadChange?.(); } catch {}
           }
         }
-      } catch {}
-    }, 4000);
-    return () => clearInterval(t);
+        setPollError(null);
+      } catch (err: any) {
+        ok = false;
+        if (err?.status === 401 || err?.status === 403) {
+          // Auth failure: stop retrying; surface once.
+          setPollError('Session expired. Please sign in again.');
+          pollBusyRef.current = false;
+          return;
+        }
+        setPollError(describeApiError(err));
+      } finally {
+        pollBusyRef.current = false;
+      }
+      if (!alive) return;
+      if (ok) { delay = 4000; schedule(4000); }
+      else { delay = Math.min(delay * 2, 30000); schedule(delay); }
+    }
+    schedule(4000);
+    return () => { alive = false; if (timer) clearTimeout(timer); };
   }, [mode, activeConv, token, loadConvs, loadPeople, onReadChange]);
 
   const openPerson = async (p: Person) => {
@@ -231,6 +256,7 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
       ) : null}
 
       {error ? <View style={{ paddingHorizontal: 16 }}><ErrorLine message={error} /></View> : null}
+      {pollError ? <View style={{ paddingHorizontal: 16 }}><ErrorLine message={pollError} /></View> : null}
 
       {mode === 'people' ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
@@ -329,13 +355,13 @@ function makeStyles(theme: ReturnType<typeof useTheme>) {
   title: { fontFamily: F.b, fontSize: 20, color: theme.white },
   sub: { fontFamily: F.r, fontSize: 11.5, color: theme.textDim, marginTop: 2, lineHeight: 16 },
   tabs: { flexDirection: 'row', paddingHorizontal: 16, gap: 8, marginBottom: 8 },
-  tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(17,34,74,0.7)', borderWidth: 1, borderColor: 'rgba(74,150,255,0.2)' },
+  tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: theme.isDark ? 'rgba(17,34,74,0.7)' : 'rgba(226,232,240,0.9)', borderWidth: 1, borderColor: 'rgba(74,150,255,0.2)' },
   tabOn: { backgroundColor: '#1F5FE0', borderColor: '#7FC4FF' },
   tabText: { fontFamily: F.m, fontSize: 12.5, color: theme.textDim },
   tabTextOn: { color: theme.white },
   list: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16 },
   empty: { fontFamily: F.r, fontSize: 13, color: theme.textDim, textAlign: 'center', marginTop: 40 },
-  search: { minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(90,160,255,0.35)', backgroundColor: 'rgba(6,18,44,0.95)', color: theme.white, fontFamily: F.r, fontSize: 14, paddingHorizontal: 14, marginBottom: 10 },
+  search: { minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(90,160,255,0.35)', backgroundColor: theme.isDark ? 'rgba(6,18,44,0.95)' : 'rgba(255,255,255,0.95)', color: theme.white, fontFamily: F.r, fontSize: 14, paddingHorizontal: 14, marginBottom: 10 },
   personRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(74,150,255,0.12)' },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#16305C', alignItems: 'center', justifyContent: 'center', marginRight: 12, borderWidth: 2, borderColor: 'transparent' },
   avatarOnline: { borderColor: '#2BE38A' },
@@ -345,7 +371,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>) {
   unreadPill: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#2F82FF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   unreadText: { fontFamily: F.b, fontSize: 10, color: theme.white },
   timeSmall: { fontFamily: F.r, fontSize: 10, color: theme.textMute },
-  bubble: { maxWidth: '84%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(74,150,255,0.35)', backgroundColor: 'rgba(17,34,74,0.92)' },
+  bubble: { maxWidth: '84%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(74,150,255,0.35)', backgroundColor: theme.isDark ? 'rgba(17,34,74,0.92)' : 'rgba(226,232,240,0.95)' },
   mine: { alignSelf: 'flex-end', backgroundColor: '#1F5FE0', borderColor: 'rgba(160,215,255,0.5)', borderBottomRightRadius: 5 },
   theirs: { alignSelf: 'flex-start', borderBottomLeftRadius: 5 },
   deletedBubble: { backgroundColor: 'rgba(17,34,74,0.55)', borderStyle: 'dashed' },
@@ -354,11 +380,11 @@ function makeStyles(theme: ReturnType<typeof useTheme>) {
   deletedMsg: { fontStyle: 'italic', color: theme.textDim },
   time: { fontFamily: F.r, fontSize: 10, color: 'rgba(226,238,255,0.65)', marginTop: 4, textAlign: 'right' },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingTop: 8 },
-  input: { flex: 1, minHeight: 46, maxHeight: 110, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(90,160,255,0.45)', backgroundColor: 'rgba(6,18,44,0.95)', color: theme.white, fontFamily: F.r, fontSize: 14, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11 },
+  input: { flex: 1, minHeight: 46, maxHeight: 110, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(90,160,255,0.45)', backgroundColor: theme.isDark ? 'rgba(6,18,44,0.95)' : 'rgba(255,255,255,0.95)', color: theme.white, fontFamily: F.r, fontSize: 14, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11 },
   sendBtn: { width: 46, height: 46, borderRadius: 23, marginLeft: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1F6BFF', borderWidth: 1.4, borderColor: '#A9E1FF' },
   sendOff: { opacity: 0.45 },
   themeRow: { flexDirection: 'row', paddingHorizontal: 14, gap: 8, marginBottom: 6, flexWrap: 'wrap' },
-  themeChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(17,34,74,0.7)', borderWidth: 1, borderColor: 'rgba(74,150,255,0.2)' },
+  themeChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: theme.isDark ? 'rgba(17,34,74,0.7)' : 'rgba(226,232,240,0.9)', borderWidth: 1, borderColor: 'rgba(74,150,255,0.2)' },
   themeChipOn: { borderColor: '#7FC4FF', backgroundColor: '#16305C' },
   themeChipText: { fontFamily: F.m, fontSize: 11, color: theme.white },
   });
