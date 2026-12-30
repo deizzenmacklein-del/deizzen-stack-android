@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { GlowCard } from './GlowCard';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 import type { HealthData } from '../auth/types';
 
 const NA = 'Not available';
@@ -25,6 +25,8 @@ const POINTS: [number, number][] = [
 ];
 
 function HealthRing({ percent, size = 98 }: { percent: number | null; size?: number }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const pct = typeof percent === 'number' ? Math.max(0, Math.min(100, percent)) : 0;
   const sw = 8.5;
   const r = (size - sw) / 2;
@@ -100,6 +102,8 @@ function Chart() {
 }
 
 export function ServerHealthCard({ health }: { health: HealthData | null }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const up = health ? health.server_up : null;
   const metrics = [
     { icon: 'cpu-64-bit', label: 'CPU', value: NA },
@@ -149,34 +153,36 @@ export function ServerHealthCard({ health }: { health: HealthData | null }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   card: { marginBottom: 14 },
   content: { paddingHorizontal: 14, paddingTop: 13, paddingBottom: 13 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontFamily: F.s, fontSize: 17, color: C.white },
+  title: { fontFamily: F.s, fontSize: 17, color: theme.white },
   online: { flexDirection: 'row', alignItems: 'center' },
   onlineDot: {
     width: 9,
     height: 9,
     borderRadius: 5,
-    backgroundColor: C.green,
+    backgroundColor: theme.green,
     marginRight: 6,
-    shadowColor: C.green,
+    shadowColor: theme.green,
     shadowOpacity: 0.9,
     shadowRadius: 5,
     shadowOffset: { width: 0, height: 0 },
     elevation: 4,
   },
-  offDot: { backgroundColor: C.red, shadowColor: C.red },
-  onlineText: { fontFamily: F.m, fontSize: 13, color: C.green },
-  offText: { color: C.red },
+  offDot: { backgroundColor: theme.red, shadowColor: theme.red },
+  onlineText: { fontFamily: F.m, fontSize: 13, color: theme.green },
+  offText: { color: theme.red },
   middle: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   chartWrap: { flex: 1, marginLeft: 10 },
-  ringText: { fontFamily: F.b, fontSize: 23, color: C.white },
+  ringText: { fontFamily: F.b, fontSize: 23, color: theme.white },
   metrics: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   metric: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   metricText: { marginLeft: 6, flexShrink: 1 },
-  metricLabel: { fontFamily: F.r, fontSize: 11.5, lineHeight: 15, color: C.textMute },
-  metricValue: { fontFamily: F.s, fontSize: 14.5, lineHeight: 20, color: C.white },
+  metricLabel: { fontFamily: F.r, fontSize: 11.5, lineHeight: 15, color: theme.textMute },
+  metricValue: { fontFamily: F.s, fontSize: 14.5, lineHeight: 20, color: theme.white },
   divider: { width: 1, height: 32, backgroundColor: 'rgba(120,170,255,0.28)' },
-});
+  });
+}

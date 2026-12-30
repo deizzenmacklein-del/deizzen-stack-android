@@ -4,7 +4,7 @@ import { describeAuthError } from '../auth/errors';
 import type { MeData } from '../auth/types';
 import { AuthCard } from '../components/AuthCard';
 import { ErrorText, Field, PrimaryButton, SecondaryButton } from '../components/Form';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 import { StyleSheet, Text } from 'react-native';
 
 export function ImportScreen({
@@ -20,6 +20,8 @@ export function ImportScreen({
   onSkip: () => void;
   onBack?: () => void;
 }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const [appId, setAppId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +70,8 @@ export function ImportScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  hint: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, color: C.textMute, marginTop: 12, textAlign: 'center' },
-});
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
+  hint: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, color: theme.textMute, marginTop: 12, textAlign: 'center' },
+  });
+}

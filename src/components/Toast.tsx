@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 type ToastApi = { show: (message: string) => void };
 
@@ -13,6 +13,8 @@ export function useToast(): ToastApi {
 
 /** Small message above the bottom bar. It disappears by itself. */
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const [message, setMessage] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -46,7 +48,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   wrap: {
     position: 'absolute',
     left: 0,
@@ -70,5 +73,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 8,
   },
-  text: { fontFamily: F.m, fontSize: 13.5, color: C.white, marginLeft: 7 },
-});
+  text: { fontFamily: F.m, fontSize: 13.5, color: theme.white, marginLeft: 7 },
+  });
+}

@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GlowCard } from './GlowCard';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 const NA = 'Not available';
 
@@ -11,6 +11,8 @@ function show(n: number | null): string {
 }
 
 export function StatRow({ serverCount, onlineUsers }: { serverCount: number | null; onlineUsers: number | null }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const items = [
     { icon: 'server', value: show(serverCount), label: 'Server' },
     { icon: 'account-group', value: show(onlineUsers), label: 'Online Users' },
@@ -32,7 +34,8 @@ export function StatRow({ serverCount, onlineUsers }: { serverCount: number | nu
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   row: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   card: { flex: 1 },
   content: {
@@ -43,6 +46,7 @@ const styles = StyleSheet.create({
   },
   iconWrap: { width: 42, alignItems: 'center' },
   textWrap: { marginLeft: 8, flex: 1 },
-  value: { fontFamily: F.b, fontSize: 27, lineHeight: 32, color: C.white },
-  label: { fontFamily: F.r, fontSize: 13, lineHeight: 18, color: C.textDim },
-});
+  value: { fontFamily: F.b, fontSize: 27, lineHeight: 32, color: theme.white },
+  label: { fontFamily: F.r, fontSize: 13, lineHeight: 18, color: theme.textDim },
+  });
+}

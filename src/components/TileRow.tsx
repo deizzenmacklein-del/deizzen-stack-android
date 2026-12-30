@@ -2,11 +2,13 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GlowCard } from './GlowCard';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 type Tile = { key: string; icon: string; label: string };
 
 function TileCard({ icon, label, height, onPress }: Tile & { height: number; onPress: () => void }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   return (
     <Pressable
       style={styles.tile}
@@ -34,6 +36,8 @@ const PROTOCOLS: Tile[] = [
 ];
 
 export function Protocols({ onPick }: { onPick: (protocol: string) => void }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   return (
     <View style={styles.section}>
       <View style={styles.header}>
@@ -45,7 +49,7 @@ export function Protocols({ onPick }: { onPick: (protocol: string) => void }) {
           accessibilityLabel="See all protocols"
         >
           <Text style={styles.seeAllText}>Create</Text>
-          <MaterialCommunityIcons name="chevron-right" size={16} color={C.cyan} />
+          <MaterialCommunityIcons name="chevron-right" size={16} color={theme.cyan} />
         </Pressable>
       </View>
       <View style={styles.row}>
@@ -64,6 +68,8 @@ export function QuickActions({
   onAction: (key: string) => void;
   isAdmin: boolean;
 }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const actions: Tile[] = [
     { key: 'create', icon: 'plus-circle', label: 'Create Account' },
     { key: 'accounts', icon: 'account-group', label: 'My Accounts' },
@@ -87,7 +93,8 @@ export function QuickActions({
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   section: { marginBottom: 14 },
   header: {
     flexDirection: 'row',
@@ -96,9 +103,9 @@ const styles = StyleSheet.create({
     marginBottom: 9,
     paddingHorizontal: 2,
   },
-  title: { fontFamily: F.s, fontSize: 17, color: C.white },
+  title: { fontFamily: F.s, fontSize: 17, color: theme.white },
   seeAll: { flexDirection: 'row', alignItems: 'center' },
-  seeAllText: { fontFamily: F.m, fontSize: 13.5, color: C.cyan },
+  seeAllText: { fontFamily: F.m, fontSize: 13.5, color: theme.cyan },
   row: { flexDirection: 'row', gap: 9 },
   tile: { flex: 1 },
   tileCard: { flex: 1 },
@@ -112,9 +119,10 @@ const styles = StyleSheet.create({
     fontFamily: F.m,
     fontSize: 12.5,
     lineHeight: 16,
-    color: C.white,
+    color: theme.white,
     textAlign: 'center',
     marginTop: 5,
     maxWidth: 72,
   },
-});
+  });
+}

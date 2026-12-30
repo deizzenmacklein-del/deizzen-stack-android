@@ -6,9 +6,9 @@ import { CloudStackLogo } from '../components/Logo';
 import { PrimaryButton, SecondaryButton, TextLink } from '../components/Form';
 import { APP_VERSION, BUILD_NUMBER, UPDATE_LABEL } from '../updates';
 import { outcomeText, useUpdateCheck } from '../updateCheck';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
-const TONE_COLOR = { ok: C.green, warn: '#FFB454', info: C.textDim } as const;
+const TONE_COLOR = { ok: '#2BE38A', warn: '#FFB454', info: '#94A3B8' } as const;
 
 export function AuthLandingScreen({
   onSignUp,
@@ -17,6 +17,8 @@ export function AuthLandingScreen({
   onSignUp: () => void;
   onLogIn: () => void;
 }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const { status, busy, onCheck } = useUpdateCheck();
   const outcome = status.state === 'done' ? status.outcome : null;
   const text = outcome ? outcomeText(outcome) : null;
@@ -57,9 +59,9 @@ export function AuthLandingScreen({
           style={[styles.updateBtn, busy && styles.off]}
         >
           {busy ? (
-            <ActivityIndicator color={C.cyan} size="small" />
+            <ActivityIndicator color={theme.cyan} size="small" />
           ) : (
-            <MaterialCommunityIcons name="cloud-refresh" size={16} color={C.cyan} />
+            <MaterialCommunityIcons name="cloud-refresh" size={16} color={theme.cyan} />
           )}
           <Text style={styles.updateText}>
             {status.state === 'checking'
@@ -79,17 +81,18 @@ export function AuthLandingScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   scroll: { flex: 1 },
   screen: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   card: { width: '100%' },
   cardContent: { alignItems: 'center', padding: 24 },
-  title: { fontFamily: F.s, fontSize: 23, color: C.white, marginTop: 10 },
-  sub: { fontFamily: F.r, fontSize: 13.5, lineHeight: 20, color: C.textDim, textAlign: 'center', marginTop: 8 },
+  title: { fontFamily: F.s, fontSize: 23, color: theme.white, marginTop: 10 },
+  sub: { fontFamily: F.r, fontSize: 13.5, lineHeight: 20, color: theme.textDim, textAlign: 'center', marginTop: 8 },
   buttons: { alignSelf: 'stretch', marginTop: 6 },
-  hint: { fontFamily: F.r, fontSize: 12.5, color: C.textMute, textAlign: 'center', marginTop: 14 },
+  hint: { fontFamily: F.r, fontSize: 12.5, color: theme.textMute, textAlign: 'center', marginTop: 14 },
   versionBox: { alignItems: 'center', marginTop: 16 },
-  version: { fontFamily: F.r, fontSize: 11.5, color: C.textMute },
+  version: { fontFamily: F.r, fontSize: 11.5, color: theme.textMute },
   updateBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -102,7 +105,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(80,170,255,0.6)',
     backgroundColor: 'rgba(31,107,255,0.18)',
   },
-  updateText: { fontFamily: F.m, fontSize: 13, color: C.cyan, marginLeft: 6 },
+  updateText: { fontFamily: F.m, fontSize: 13, color: theme.cyan, marginLeft: 6 },
   status: { fontFamily: F.r, fontSize: 12, lineHeight: 17, textAlign: 'center', marginTop: 10 },
   off: { opacity: 0.65 },
-});
+  });
+}

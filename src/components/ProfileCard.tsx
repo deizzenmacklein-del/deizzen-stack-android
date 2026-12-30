@@ -5,12 +5,14 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { GlowCard } from './GlowCard';
 import { Avatar } from './Avatar';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 import type { MeData } from '../auth/types';
 
 const NA = 'Not available';
 
 function CardEarth() {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   return (
     <View style={styles.earth} pointerEvents="none">
       <Svg width="100%" height="100%" viewBox="0 0 358 124" preserveAspectRatio="xMaxYMin slice">
@@ -39,6 +41,8 @@ type Props = {
 };
 
 export function ProfileCard({ me, photoUri, onPickPhoto, onOpenProfile }: Props) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
 
   const premium = me ? me.tier === 'premium' || me.tier === 'owner' : false;
   const name = me ? me.first_name || me.username || NA : NA;
@@ -60,7 +64,7 @@ export function ProfileCard({ me, photoUri, onPickPhoto, onOpenProfile }: Props)
             accessibilityRole="button"
             accessibilityLabel="Choose profile photo"
           >
-            <MaterialCommunityIcons name="camera" size={14} color={C.white} />
+            <MaterialCommunityIcons name="camera" size={14} color={theme.white} />
           </Pressable>
         </View>
 
@@ -78,7 +82,7 @@ export function ProfileCard({ me, photoUri, onPickPhoto, onOpenProfile }: Props)
             end={{ x: 1, y: 1 }}
             style={styles.premium}
           >
-            <MaterialCommunityIcons name="crown" size={13} color={C.gold} />
+            <MaterialCommunityIcons name="crown" size={13} color={theme.gold} />
             <Text style={styles.premiumText}>{tierText}</Text>
           </LinearGradient>
 
@@ -100,7 +104,8 @@ export function ProfileCard({ me, photoUri, onPickPhoto, onOpenProfile }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   card: { marginBottom: 12 },
   content: {
     flexDirection: 'row',
@@ -150,7 +155,7 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1, marginLeft: 12 },
   nameRow: { flexDirection: 'row', alignItems: 'center' },
-  name: { fontFamily: F.s, fontSize: 20, lineHeight: 27, color: C.white, flexShrink: 1 },
+  name: { fontFamily: F.s, fontSize: 20, lineHeight: 27, color: theme.white, flexShrink: 1 },
   verified: { marginLeft: 5 },
   premium: {
     alignSelf: 'flex-start',
@@ -162,9 +167,10 @@ const styles = StyleSheet.create({
     height: 23,
     marginTop: 3,
   },
-  premiumText: { fontFamily: F.s, fontSize: 12, color: C.white, marginLeft: 5 },
+  premiumText: { fontFamily: F.s, fontSize: 12, color: theme.white, marginLeft: 5 },
   daysRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   days: { fontFamily: F.r, fontSize: 14, color: '#E6EFFF', marginLeft: 7 },
-  daysBold: { fontFamily: F.s, color: C.white },
-  pending: { fontFamily: F.m, fontSize: 11.5, color: C.gold, marginTop: 3 },
-});
+  daysBold: { fontFamily: F.s, color: theme.white },
+  pending: { fontFamily: F.m, fontSize: 11.5, color: theme.gold, marginTop: 3 },
+  });
+}

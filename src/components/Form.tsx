@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 import { useAuthScroll } from './AuthCard';
 
 const GLOW = ['#35E2FF', '#4F8CFF', '#A05CFF', '#FF5FA2', '#35E2FF'];
@@ -86,6 +86,8 @@ export const Field = forwardRef<React.ComponentRef<typeof TextInput>, FieldProps
   },
   ref,
 ) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const innerRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   useImperativeHandle(ref, () => innerRef.current as React.ComponentRef<typeof TextInput>);
   const [focused, setFocused] = useState(false);
@@ -102,7 +104,7 @@ export const Field = forwardRef<React.ComponentRef<typeof TextInput>, FieldProps
             value={value}
             onChangeText={onChangeText}
             placeholder={placeholder}
-            placeholderTextColor={C.textMute}
+            placeholderTextColor={theme.textMute}
             secureTextEntry={isPassword && !show}
             autoCapitalize={autoCapitalize}
             autoCorrect={false}
@@ -129,7 +131,7 @@ export const Field = forwardRef<React.ComponentRef<typeof TextInput>, FieldProps
               hitSlop={8}
               style={styles.eye}
             >
-              <MaterialCommunityIcons name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={C.textDim} />
+              <MaterialCommunityIcons name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={theme.textDim} />
             </Pressable>
           ) : null}
         </View>
@@ -151,6 +153,8 @@ export function PrimaryButton({
   disabled?: boolean;
   accessibilityLabel?: string;
 }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const off = busy || disabled;
   return (
     <Pressable
@@ -167,7 +171,7 @@ export function PrimaryButton({
         end={{ x: 0.9, y: 1 }}
         style={styles.primary}
       >
-        {busy ? <ActivityIndicator color={C.white} size="small" /> : null}
+        {busy ? <ActivityIndicator color={theme.white} size="small" /> : null}
         <Text style={[styles.primaryText, busy && styles.primaryTextBusy]}>{busy ? 'Please wait…' : label}</Text>
       </LinearGradient>
     </Pressable>
@@ -185,6 +189,8 @@ export function SecondaryButton({
   disabled?: boolean;
   accessibilityLabel?: string;
 }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   return (
     <Pressable
       onPress={onPress}
@@ -207,6 +213,8 @@ export function TextLink({
   onPress: () => void;
   accessibilityLabel?: string;
 }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} hitSlop={8}>
       <Text style={styles.link}>{label}</Text>
@@ -216,6 +224,8 @@ export function TextLink({
 
 export function ErrorText({ message }: { message: string | null }) {
   if (!message) return null;
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   return (
     <Text style={styles.error} accessibilityLiveRegion="polite">
       {message}
@@ -223,9 +233,10 @@ export function ErrorText({ message }: { message: string | null }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   field: { alignSelf: 'stretch', marginTop: 14 },
-  label: { fontFamily: F.m, fontSize: 12.5, color: C.textDim, marginBottom: 6 },
+  label: { fontFamily: F.m, fontSize: 12.5, color: theme.textDim, marginBottom: 6 },
   inputRow: { flexDirection: 'row', alignItems: 'center', minHeight: 46 },
   input: {
     flex: 1,
@@ -233,7 +244,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontFamily: F.r,
     fontSize: 14.5,
-    color: C.white,
+    color: theme.white,
     paddingVertical: Platform.OS === 'ios' ? 12 : 8,
   },
   inputWithEye: { paddingRight: 8 },
@@ -248,7 +259,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.4,
     borderColor: '#A9E1FF',
   },
-  primaryText: { fontFamily: F.s, fontSize: 14.5, color: C.white },
+  primaryText: { fontFamily: F.s, fontSize: 14.5, color: theme.white },
   primaryTextBusy: { marginLeft: 8 },
   secondary: {
     alignSelf: 'stretch',
@@ -261,10 +272,11 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(110,190,255,0.45)',
     backgroundColor: 'rgba(31,107,255,0.14)',
   },
-  secondaryText: { fontFamily: F.s, fontSize: 14, color: C.white },
-  link: { fontFamily: F.m, fontSize: 13.5, color: C.cyan, textAlign: 'center', marginTop: 16 },
+  secondaryText: { fontFamily: F.s, fontSize: 14, color: theme.white },
+  link: { fontFamily: F.m, fontSize: 13.5, color: theme.cyan, textAlign: 'center', marginTop: 16 },
   error: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: '#FFB454', marginTop: 12, alignSelf: 'stretch' },
   off: { opacity: 0.45 },
   pressed: { transform: [{ scale: 0.985 }], opacity: 0.96 },
   pressedSoft: { opacity: 0.82 },
-});
+  });
+}
