@@ -39,7 +39,7 @@ export function Background() {
   if (!theme.isDark) {
     return (
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <LinearGradient colors={['#F2F6FC', '#E6EEF9', '#DCE7F7']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['#F8FAFC', '#E2E8F0', '#CBD5E1']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
       </View>
     );
   }

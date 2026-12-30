@@ -97,7 +97,7 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
         <Text style={styles.title}>Discover</Text>
         <Text style={styles.sub}>Community posts, people, and updates.</Text>
       </View>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View style={styles.composer}>
           <TextInput

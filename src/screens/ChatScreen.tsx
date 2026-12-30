@@ -229,10 +229,10 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
     } catch (err) { setError(describeApiError(err)); }
   };
 
-  // Keep composer above the bottom bar; KeyboardAvoidingView handles the keyboard.
+  // Keep composer above the bottom bar. On Android rely on native resize; on iOS pad for the keyboard.
   const bottomPad = Math.max(insets.bottom, 8) + 78;
   const chatTheme = THEMES[(activeConv?.theme || 'default')] || THEMES.default;
-  const kbBehavior = Platform.OS === 'ios' ? 'padding' : 'height';
+  const kbBehavior = Platform.OS === 'ios' ? 'padding' : undefined;
   const kbOffset = Platform.OS === 'ios' ? topInset + 8 : 0;
 
   return (
