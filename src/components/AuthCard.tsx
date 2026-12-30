@@ -17,7 +17,7 @@ export function AuthCard({
   children: React.ReactNode;
 }) {
   return (
-    <KeyboardAvoidingView style={styles.kav} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
+    <KeyboardAvoidingView style={styles.kav} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.wrap}

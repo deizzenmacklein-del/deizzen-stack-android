@@ -62,7 +62,7 @@ export function Screen({
           <View style={k.headRight}>{right}</View>
         </View>
       ) : null}
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 6 : 0}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 6 : 0}>
         <ScrollView
           style={k.scroll}
           contentContainerStyle={[k.content, { paddingTop: title ? 6 : topInset + 6 }]}
