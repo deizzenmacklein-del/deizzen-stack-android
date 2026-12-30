@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 import {
   CommunityPost,
   createCommunityComment,
@@ -13,6 +13,8 @@ import {
 import { describeApiError } from '../api';
 
 export function CommunityScreen({ topInset, token }: { topInset: number; token: string }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -101,7 +103,7 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
             value={text}
             onChangeText={setText}
             placeholder="Share something with the community..."
-            placeholderTextColor={C.textMute}
+            placeholderTextColor={theme.textMute}
             style={styles.input}
             multiline
           />
@@ -110,7 +112,7 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
           </Pressable>
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {loading ? <ActivityIndicator color={C.white} style={{ marginTop: 24 }} /> : null}
+        {loading ? <ActivityIndicator color={theme.white} style={{ marginTop: 24 }} /> : null}
         {!loading && posts.length === 0 ? <Text style={styles.empty}>No posts yet. Be the first.</Text> : null}
         {posts.map((p) => (
           <View key={p.id} style={styles.card}>
@@ -138,7 +140,7 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
                     value={commentText}
                     onChangeText={setCommentText}
                     placeholder="Write a comment..."
-                    placeholderTextColor={C.textMute}
+                    placeholderTextColor={theme.textMute}
                     style={styles.commentInput}
                   />
                   <Pressable onPress={() => sendComment(p.id)} style={styles.commentBtn}>
@@ -154,33 +156,35 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: C.bgDeep },
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgDeep },
   head: { paddingHorizontal: 16, paddingBottom: 8 },
-  title: { fontFamily: F.b, fontSize: 22, color: C.white },
-  sub: { fontFamily: F.r, fontSize: 12, color: C.textDim, marginTop: 2 },
+  title: { fontFamily: F.b, fontSize: 22, color: theme.white },
+  sub: { fontFamily: F.r, fontSize: 12, color: theme.textDim, marginTop: 2 },
   scroll: { flex: 1 },
   content: { padding: 16, paddingBottom: 120 },
-  composer: { backgroundColor: C.bgSurface, borderRadius: 16, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: C.cardBorder[1] },
-  input: { color: C.white, fontFamily: F.r, fontSize: 14, minHeight: 60, textAlignVertical: 'top' },
-  btn: { alignSelf: 'flex-end', marginTop: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, backgroundColor: C.primary },
+  composer: { backgroundColor: theme.bgSurface, borderRadius: 16, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: theme.cardBorder[1] },
+  input: { color: theme.white, fontFamily: F.r, fontSize: 14, minHeight: 60, textAlignVertical: 'top' },
+  btn: { alignSelf: 'flex-end', marginTop: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, backgroundColor: theme.primary },
   btnOff: { opacity: 0.5 },
-  btnText: { color: C.white, fontFamily: F.s, fontSize: 13 },
-  error: { color: C.red, fontFamily: F.r, fontSize: 13, marginBottom: 12 },
-  empty: { color: C.textDim, fontFamily: F.r, fontSize: 14, textAlign: 'center', marginTop: 24 },
-  card: { backgroundColor: C.bgSurface, borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: C.cardBorder[1] },
-  author: { fontFamily: F.s, fontSize: 14, color: C.white },
-  time: { fontFamily: F.r, fontSize: 11, color: C.textMute, marginTop: 2 },
-  body: { fontFamily: F.r, fontSize: 14, color: C.textDim, marginTop: 8, lineHeight: 20 },
+  btnText: { color: theme.white, fontFamily: F.s, fontSize: 13 },
+  error: { color: theme.red, fontFamily: F.r, fontSize: 13, marginBottom: 12 },
+  empty: { color: theme.textDim, fontFamily: F.r, fontSize: 14, textAlign: 'center', marginTop: 24 },
+  card: { backgroundColor: theme.bgSurface, borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: theme.cardBorder[1] },
+  author: { fontFamily: F.s, fontSize: 14, color: theme.white },
+  time: { fontFamily: F.r, fontSize: 11, color: theme.textMute, marginTop: 2 },
+  body: { fontFamily: F.r, fontSize: 14, color: theme.textDim, marginTop: 8, lineHeight: 20 },
   actions: { flexDirection: 'row', marginTop: 10, gap: 16 },
   action: { paddingVertical: 4 },
-  actionText: { fontFamily: F.m, fontSize: 13, color: C.textDim },
-  liked: { color: C.red },
-  comments: { marginTop: 10, borderTopWidth: 1, borderTopColor: C.cardBorder[1], paddingTop: 10 },
+  actionText: { fontFamily: F.m, fontSize: 13, color: theme.textDim },
+  liked: { color: theme.red },
+  comments: { marginTop: 10, borderTopWidth: 1, borderTopColor: theme.cardBorder[1], paddingTop: 10 },
   comment: { marginBottom: 8 },
-  commentAuthor: { fontFamily: F.s, fontSize: 12, color: C.white },
-  commentText: { fontFamily: F.r, fontSize: 13, color: C.textDim, marginTop: 2 },
+  commentAuthor: { fontFamily: F.s, fontSize: 12, color: theme.white },
+  commentText: { fontFamily: F.r, fontSize: 13, color: theme.textDim, marginTop: 2 },
   commentRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-  commentInput: { flex: 1, color: C.white, fontFamily: F.r, fontSize: 13, backgroundColor: C.bgElevated, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
-  commentBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: C.primary },
-});
+  commentInput: { flex: 1, color: theme.white, fontFamily: F.r, fontSize: 13, backgroundColor: theme.bgElevated, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
+  commentBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: theme.primary },
+  });
+}

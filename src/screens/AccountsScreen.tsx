@@ -26,7 +26,7 @@ import {
   Screen,
   Title,
 } from '../components/Kit';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 export type AccountSummary = {
   id: number;
@@ -67,11 +67,11 @@ export function gb(bytes: number): string {
   return `${(bytes / (1024 ** 3)).toFixed(2).replace(/\.00$/, '')} GB`;
 }
 
-function statusColor(status: string): string {
-  if (status === 'active') return C.green;
+function statusColor(status: string, theme: ReturnType<typeof useTheme>): string {
+  if (status === 'active') return theme.green;
   if (status === 'suspended') return '#FFB454';
-  if (status === 'expired') return C.red;
-  return C.textDim;
+  if (status === 'expired') return theme.red;
+  return theme.textDim;
 }
 
 const FILTERS = [
@@ -95,6 +95,9 @@ export function AccountsScreen({
   reloadKey: number;
   onOpen: (id: number) => void;
 }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
+  const k2 = makeK2(theme);
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -150,8 +153,8 @@ export function AccountsScreen({
                   {a.protocol === 'ssh' ? ` · ${a.device_limit || '∞'} devices` : ''}
                 </Text>
               </View>
-              <View style={[styles.dot, { backgroundColor: statusColor(a.status) }]} />
-              <MaterialCommunityIcons name="chevron-right" size={22} color={C.textDim} />
+              <View style={[styles.dot, { backgroundColor: statusColor(a.status, theme) }]} />
+              <MaterialCommunityIcons name="chevron-right" size={22} color={theme.textDim} />
             </View>
           </Card>
         </Pressable>
@@ -175,6 +178,8 @@ export function AccountDetailScreen({
   onBack: () => void;
   onChanged: () => void;
 }) {
+  const theme = useTheme();
+  const k2 = makeK2(theme);
   const { show } = useToast();
   const [acct, setAcct] = useState<AccountDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -454,11 +459,11 @@ export function AccountDetailScreen({
       <Card>
         <Title>Renew or top up</Title>
         <Text style={k2.sub}>Pay by M-Pesa to Pochi la Biashara 0114489522, then paste the M-Pesa code or message. DEIZZEN confirms it, then it is applied.</Text>
-        <Text style={[k2.sub, { marginTop: 10, fontFamily: F.s, color: C.white }]}>Renew (add days)</Text>
+        <Text style={[k2.sub, { marginTop: 10, fontFamily: F.s, color: theme.white }]}>Renew (add days)</Text>
         <Input label="Days" value={renewDays} onChangeText={setRenewDays} keyboardType="numeric" />
         <Input label="M-Pesa code or message" value={renewMsg} onChangeText={setRenewMsg} placeholder="Paste the M-Pesa message" multiline />
         <Btn label="Send renew request" busy={busy === 'renew'} onPress={() => sendRequest('renew')} />
-        <Text style={[k2.sub, { marginTop: 12, fontFamily: F.s, color: C.white }]}>Top up (add data)</Text>
+        <Text style={[k2.sub, { marginTop: 12, fontFamily: F.s, color: theme.white }]}>Top up (add data)</Text>
         <Input label="Data in GB" value={topupGb} onChangeText={setTopupGb} keyboardType="decimal-pad" />
         <Input label="M-Pesa code or message" value={topupMsg} onChangeText={setTopupMsg} placeholder="Paste the M-Pesa message" multiline />
         <Btn label="Send top-up request" busy={busy === 'topup'} onPress={() => sendRequest('topup')} />
@@ -489,16 +494,20 @@ export function AccountDetailScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  itemRow: { flexDirection: 'row', alignItems: 'center' },
-  itemName: { fontFamily: F.s, fontSize: 15.5, color: C.white },
-  itemSub: { fontFamily: F.r, fontSize: 12.5, color: C.textDim, marginTop: 2 },
-  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
-});
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
+    itemRow: { flexDirection: 'row', alignItems: 'center' },
+    itemName: { fontFamily: F.s, fontSize: 15.5, color: theme.white },
+    itemSub: { fontFamily: F.r, fontSize: 12.5, color: theme.textDim, marginTop: 2 },
+    dot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
+  });
+}
 
-const k2 = StyleSheet.create({
-  sub: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, color: C.textDim, marginBottom: 5 },
-  mono: { fontFamily: F.r, fontSize: 12, lineHeight: 17, color: '#D8ECFF', backgroundColor: 'rgba(4,14,36,0.7)', padding: 8, borderRadius: 8 },
-  qrWrap: { alignItems: 'center', marginTop: 12, backgroundColor: '#FFFFFF', padding: 12, borderRadius: 16, alignSelf: 'center' },
-  qrHint: { fontFamily: F.r, fontSize: 11.5, color: '#123', marginTop: 6 },
-});
+function makeK2(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
+    sub: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, color: theme.textDim, marginBottom: 5 },
+    mono: { fontFamily: F.r, fontSize: 12, lineHeight: 17, color: '#D8ECFF', backgroundColor: 'rgba(4,14,36,0.7)', padding: 8, borderRadius: 8 },
+    qrWrap: { alignItems: 'center', marginTop: 12, backgroundColor: '#FFFFFF', padding: 12, borderRadius: 16, alignSelf: 'center' },
+    qrHint: { fontFamily: F.r, fontSize: 11.5, color: '#123', marginTop: 6 },
+  });
+}

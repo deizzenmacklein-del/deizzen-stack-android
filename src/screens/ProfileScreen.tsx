@@ -10,10 +10,10 @@ import { useToast } from '../components/Toast';
 import { Btn, BtnRow, Card, Chips, ErrorLine, Input, Notice, Row, Screen, Title } from '../components/Kit';
 import { outcomeText, useUpdateCheck } from '../updateCheck';
 import { APP_VERSION, BUILD_NUMBER, CHANNEL, RELEASES_URL, RUNTIME_VERSION, UPDATE_LABEL } from '../updates';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 import type { InfoTopic } from './MoreScreens';
 
-const TONE_COLOR = { ok: C.green, warn: '#FFB454', info: C.textDim } as const;
+const TONE_COLOR = { ok: '#2BE38A', warn: '#FFB454', info: '#94A3B8' } as const;
 
 const ZONES = [
   'Africa/Nairobi',
@@ -59,6 +59,8 @@ export function ProfileScreen({
   pushMessage: string;
   onEnablePush: () => void;
 }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const { show } = useToast();
   const { status, busy, onCheck } = useUpdateCheck();
   const [profile, setProfile] = useState<any>(null);
@@ -170,7 +172,7 @@ export function ProfileScreen({
           {me?.username ? <Text style={styles.meta}>@{me.username}</Text> : null}
         </View>
         <Pressable onPress={onPickPhoto} style={styles.camBtn} accessibilityRole="button" accessibilityLabel="Choose profile photo">
-          <MaterialCommunityIcons name="camera" size={17} color={C.white} />
+          <MaterialCommunityIcons name="camera" size={17} color={theme.white} />
         </Pressable>
       </Card>
 
@@ -369,7 +371,7 @@ export function ProfileScreen({
         <Row label="Channel" value={CHANNEL} />
         <Pressable onPress={onCheck} disabled={busy} accessibilityRole="button" accessibilityLabel="Check for updates">
           <LinearGradient colors={busy ? ['#2B4C8E', '#1B3160'] : ['#4FB4FF', '#1F6BFF', '#0F3FD8']} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.updateBtn}>
-            <MaterialCommunityIcons name="cloud-refresh" size={20} color={C.white} />
+            <MaterialCommunityIcons name="cloud-refresh" size={20} color={theme.white} />
             <Text style={styles.updateBtnText}>
               {status.state === 'checking' ? 'Checking for updates…' : status.state === 'downloading' ? 'Downloading update…' : 'Check for updates'}
             </Text>
@@ -378,7 +380,7 @@ export function ProfileScreen({
         {updateText ? <Text style={[styles.status, { color: TONE_COLOR[updateText.tone] }]}>{updateText.text}</Text> : null}
         {outcome?.kind === 'incompatible' ? (
           <Pressable onPress={() => Linking.openURL(RELEASES_URL)} style={styles.releaseBtn} accessibilityRole="link" accessibilityLabel="Open GitHub Releases">
-            <MaterialCommunityIcons name="download" size={18} color={C.cyan} />
+            <MaterialCommunityIcons name="download" size={18} color={theme.cyan} />
             <Text style={styles.releaseText}>Open GitHub Releases</Text>
           </Pressable>
         ) : null}
@@ -388,35 +390,37 @@ export function ProfileScreen({
       </Card>
 
       <Pressable onPress={onSignOut} style={styles.signOutBtn} accessibilityRole="button" accessibilityLabel="Sign out of this phone">
-        <MaterialCommunityIcons name="logout" size={20} color={C.red} />
+        <MaterialCommunityIcons name="logout" size={20} color={theme.red} />
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   card: { marginBottom: 12 },
   avatarRing: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, borderColor: '#5CBCFF', alignItems: 'center', justifyContent: 'center' },
-  name: { fontFamily: F.s, fontSize: 18, color: C.white },
-  meta: { fontFamily: F.r, fontSize: 12.5, color: C.textDim, marginTop: 2 },
+  name: { fontFamily: F.s, fontSize: 18, color: theme.white },
+  meta: { fontFamily: F.r, fontSize: 12.5, color: theme.textDim, marginTop: 2 },
   camBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#12336F', borderWidth: 1, borderColor: '#5AA9FF', alignItems: 'center', justifyContent: 'center' },
-  botText: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: C.textDim, marginBottom: 6 },
-  hint: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, color: C.textMute, marginTop: 4, marginBottom: 8 },
-  label: { fontFamily: F.m, fontSize: 12.5, color: C.textDim, marginBottom: 5, marginTop: 6 },
+  botText: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: theme.textDim, marginBottom: 6 },
+  hint: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, color: theme.textMute, marginTop: 4, marginBottom: 8 },
+  label: { fontFamily: F.m, fontSize: 12.5, color: theme.textDim, marginBottom: 5, marginTop: 6 },
   planRow: { borderWidth: 1, borderColor: 'rgba(110,190,255,0.3)', borderRadius: 12, padding: 10, marginBottom: 7, backgroundColor: 'rgba(6,20,50,0.5)' },
   planOn: { borderColor: '#8FD4FF', backgroundColor: 'rgba(31,107,255,0.3)' },
-  planLabel: { fontFamily: F.s, fontSize: 14, color: C.white },
-  planMeta: { fontFamily: F.r, fontSize: 12, color: C.textDim, marginTop: 2 },
+  planLabel: { fontFamily: F.s, fontSize: 14, color: theme.white },
+  planMeta: { fontFamily: F.r, fontSize: 12, color: theme.textDim, marginTop: 2 },
   orderBox: { marginTop: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(110,190,255,0.35)', backgroundColor: 'rgba(5,18,46,0.6)' },
-  orderTitle: { fontFamily: F.s, fontSize: 13.5, color: C.white, marginBottom: 4 },
-  orderStatus: { fontFamily: F.m, fontSize: 12.5, color: C.cyan, marginBottom: 6 },
+  orderTitle: { fontFamily: F.s, fontSize: 13.5, color: theme.white, marginBottom: 4 },
+  orderStatus: { fontFamily: F.m, fontSize: 12.5, color: theme.cyan, marginBottom: 6 },
   mono: { fontFamily: F.r, fontSize: 12, lineHeight: 17, color: '#D8ECFF', backgroundColor: 'rgba(4,14,36,0.7)', padding: 8, borderRadius: 8, marginBottom: 6 },
   updateBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 46, borderRadius: 14, marginTop: 12, borderWidth: 1.4, borderColor: '#A9E1FF' },
-  updateBtnText: { fontFamily: F.s, fontSize: 14, color: C.white, marginLeft: 8 },
+  updateBtnText: { fontFamily: F.s, fontSize: 14, color: theme.white, marginLeft: 8 },
   status: { fontFamily: F.r, fontSize: 13, lineHeight: 19, marginTop: 10 },
   releaseBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 42, borderRadius: 12, marginTop: 12, borderWidth: 1, borderColor: 'rgba(80,170,255,0.6)', backgroundColor: 'rgba(31,107,255,0.18)' },
-  releaseText: { fontFamily: F.s, fontSize: 13.5, color: C.cyan, marginLeft: 6 },
+  releaseText: { fontFamily: F.s, fontSize: 13.5, color: theme.cyan, marginLeft: 6 },
   signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 48, borderRadius: 16, marginTop: 2, marginBottom: 12, borderWidth: 1.2, borderColor: 'rgba(255,59,78,0.55)', backgroundColor: 'rgba(255,59,78,0.12)' },
-  signOutText: { fontFamily: F.s, fontSize: 14.5, color: C.red, marginLeft: 8 },
-});
+  signOutText: { fontFamily: F.s, fontSize: 14.5, color: theme.red, marginLeft: 8 },
+  });
+}

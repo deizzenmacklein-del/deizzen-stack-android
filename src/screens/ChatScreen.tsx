@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn, ErrorLine, confirm } from '../components/Kit';
 import { useToast } from '../components/Toast';
 import { apiGet, apiPost, describeApiError, fetchConversations, fetchDmMessages, fetchPeople, markDmRead, sendDmMessage, startConversation, updateConversationPrefs, type DmConversation, type DmMessage, type Person } from '../api';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 type ChatMessage = { id: number; sender_id: number | null; sender_name: string; text: string; deleted: boolean; mine: boolean; can_delete: boolean; created_at: string };
 type ChatData = { messages: ChatMessage[]; latest_id: number; can_moderate: boolean; me: { id: number | null; name: string } };
@@ -27,6 +27,8 @@ const THEMES: Record<string, { bg: string; mine: string; theirs: string; border:
 };
 
 export function ChatScreen({ topInset, token, onReadChange }: { topInset: number; token: string; onReadChange?: () => void }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const insets = useSafeAreaInsets();
   const { show } = useToast();
   const [mode, setMode] = useState<'chats' | 'people' | 'room' | 'dm'>('chats');
@@ -203,7 +205,7 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
   };
 
   const bottomPad = Math.max(insets.bottom, 8) + 78;
-  const theme = THEMES[(activeConv?.theme || 'default')] || THEMES.default;
+  const chatTheme = THEMES[(activeConv?.theme || 'default')] || THEMES.default;
 
   return (
     <View style={[styles.wrap, { paddingTop: topInset + 8 }]}>
@@ -229,7 +231,7 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
 
       {mode === 'people' ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-          <TextInput value={query} onChangeText={setQuery} placeholder="Search people..." placeholderTextColor={C.textMute} style={styles.search} onSubmitEditing={loadPeople} returnKeyType="search" />
+          <TextInput value={query} onChangeText={setQuery} placeholder="Search people..." placeholderTextColor={theme.textMute} style={styles.search} onSubmitEditing={loadPeople} returnKeyType="search" />
           <Btn kind="small" label="Search" icon="magnify" onPress={loadPeople} />
           {loading ? <Text style={styles.empty}>Loading people…</Text> : null}
           {!loading && people.length === 0 ? <Text style={styles.empty}>No people found.</Text> : null}
@@ -240,7 +242,7 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
                 <Text style={styles.personName}>{p.display_name}</Text>
                 <Text style={styles.personMeta}>@{p.username}{p.online ? ' · Online now' : (p.last_seen ? ` · Last seen ${clock(p.last_seen)}` : '')}</Text>
               </View>
-              <MaterialCommunityIcons name="message-text-outline" size={20} color={C.electric} />
+              <MaterialCommunityIcons name="message-text-outline" size={20} color={theme.electric} />
             </Pressable>
           ))}
         </ScrollView>
@@ -271,10 +273,10 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
               </Pressable>
             ))}
           </View>
-          <ScrollView ref={dmScroll} style={{ flex: 1, backgroundColor: theme.bg }} contentContainerStyle={styles.list} onContentSizeChange={() => dmScroll.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={dmScroll} style={{ flex: 1, backgroundColor: chatTheme.bg }} contentContainerStyle={styles.list} onContentSizeChange={() => dmScroll.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled">
             {dmMessages.length === 0 ? <Text style={styles.empty}>No messages yet. Say hello.</Text> : null}
             {dmMessages.map((m) => (
-              <View key={m.id} style={[styles.bubble, m.mine ? styles.mine : styles.theirs, { backgroundColor: m.mine ? theme.mine : theme.theirs, borderColor: theme.border }, m.deleted && styles.deletedBubble]}>
+              <View key={m.id} style={[styles.bubble, m.mine ? styles.mine : styles.theirs, { backgroundColor: m.mine ? chatTheme.mine : chatTheme.theirs, borderColor: chatTheme.border }, m.deleted && styles.deletedBubble]}>
                 <Text style={[styles.msg, m.deleted && styles.deletedMsg]}>{m.text}</Text>
                 <Text style={styles.time}>{clock(m.created_at)}{m.mine ? ` · ${m.delivery_status}` : ''}</Text>
               </View>
@@ -284,7 +286,7 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
             <View style={[styles.inputRow, { paddingBottom: bottomPad }]}>
               <TextInput style={styles.input} value={dmText} onChangeText={setDmText} placeholder="Write a message…" placeholderTextColor="#7C90B5" multiline maxLength={4000} editable={!sendingDm} />
               <Pressable style={[styles.sendBtn, (!dmText.trim() || sendingDm) && styles.sendOff]} onPress={sendDm} disabled={!dmText.trim() || sendingDm} accessibilityRole="button" accessibilityLabel="Send message">
-                <MaterialCommunityIcons name="send" size={20} color={C.white} />
+                <MaterialCommunityIcons name="send" size={20} color={theme.white} />
               </Pressable>
             </View>
           </KeyboardAvoidingView>
@@ -307,7 +309,7 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
             <View style={[styles.inputRow, { paddingBottom: bottomPad }]}>
               <TextInput style={styles.input} value={roomText} onChangeText={setRoomText} placeholder="Write to community room…" placeholderTextColor="#7C90B5" multiline maxLength={1000} editable={!sendingRoom} />
               <Pressable style={[styles.sendBtn, (!roomText.trim() || sendingRoom) && styles.sendOff]} onPress={sendRoom} disabled={!roomText.trim() || sendingRoom} accessibilityRole="button" accessibilityLabel="Send room message">
-                <MaterialCommunityIcons name="send" size={20} color={C.white} />
+                <MaterialCommunityIcons name="send" size={20} color={theme.white} />
               </Pressable>
             </View>
           </KeyboardAvoidingView>
@@ -317,42 +319,44 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   wrap: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 },
-  title: { fontFamily: F.b, fontSize: 20, color: C.white },
-  sub: { fontFamily: F.r, fontSize: 11.5, color: C.textDim, marginTop: 2, lineHeight: 16 },
+  title: { fontFamily: F.b, fontSize: 20, color: theme.white },
+  sub: { fontFamily: F.r, fontSize: 11.5, color: theme.textDim, marginTop: 2, lineHeight: 16 },
   tabs: { flexDirection: 'row', paddingHorizontal: 16, gap: 8, marginBottom: 8 },
   tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(17,34,74,0.7)', borderWidth: 1, borderColor: 'rgba(74,150,255,0.2)' },
   tabOn: { backgroundColor: '#1F5FE0', borderColor: '#7FC4FF' },
-  tabText: { fontFamily: F.m, fontSize: 12.5, color: C.textDim },
-  tabTextOn: { color: C.white },
+  tabText: { fontFamily: F.m, fontSize: 12.5, color: theme.textDim },
+  tabTextOn: { color: theme.white },
   list: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16 },
-  empty: { fontFamily: F.r, fontSize: 13, color: C.textDim, textAlign: 'center', marginTop: 40 },
-  search: { minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(90,160,255,0.35)', backgroundColor: 'rgba(6,18,44,0.95)', color: C.white, fontFamily: F.r, fontSize: 14, paddingHorizontal: 14, marginBottom: 10 },
+  empty: { fontFamily: F.r, fontSize: 13, color: theme.textDim, textAlign: 'center', marginTop: 40 },
+  search: { minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(90,160,255,0.35)', backgroundColor: 'rgba(6,18,44,0.95)', color: theme.white, fontFamily: F.r, fontSize: 14, paddingHorizontal: 14, marginBottom: 10 },
   personRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(74,150,255,0.12)' },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#16305C', alignItems: 'center', justifyContent: 'center', marginRight: 12, borderWidth: 2, borderColor: 'transparent' },
   avatarOnline: { borderColor: '#2BE38A' },
-  avatarText: { fontFamily: F.b, fontSize: 16, color: C.white },
-  personName: { fontFamily: F.s, fontSize: 14, color: C.white },
-  personMeta: { fontFamily: F.r, fontSize: 12, color: C.textDim, marginTop: 2 },
+  avatarText: { fontFamily: F.b, fontSize: 16, color: theme.white },
+  personName: { fontFamily: F.s, fontSize: 14, color: theme.white },
+  personMeta: { fontFamily: F.r, fontSize: 12, color: theme.textDim, marginTop: 2 },
   unreadPill: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#2F82FF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  unreadText: { fontFamily: F.b, fontSize: 10, color: C.white },
-  timeSmall: { fontFamily: F.r, fontSize: 10, color: C.textMute },
+  unreadText: { fontFamily: F.b, fontSize: 10, color: theme.white },
+  timeSmall: { fontFamily: F.r, fontSize: 10, color: theme.textMute },
   bubble: { maxWidth: '84%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(74,150,255,0.35)', backgroundColor: 'rgba(17,34,74,0.92)' },
   mine: { alignSelf: 'flex-end', backgroundColor: '#1F5FE0', borderColor: 'rgba(160,215,255,0.5)', borderBottomRightRadius: 5 },
   theirs: { alignSelf: 'flex-start', borderBottomLeftRadius: 5 },
   deletedBubble: { backgroundColor: 'rgba(17,34,74,0.55)', borderStyle: 'dashed' },
   name: { fontFamily: F.s, fontSize: 11.5, color: '#7FC4FF', marginBottom: 3 },
-  msg: { fontFamily: F.r, fontSize: 14, color: C.white, lineHeight: 20 },
-  deletedMsg: { fontStyle: 'italic', color: C.textDim },
+  msg: { fontFamily: F.r, fontSize: 14, color: theme.white, lineHeight: 20 },
+  deletedMsg: { fontStyle: 'italic', color: theme.textDim },
   time: { fontFamily: F.r, fontSize: 10, color: 'rgba(226,238,255,0.65)', marginTop: 4, textAlign: 'right' },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingTop: 8 },
-  input: { flex: 1, minHeight: 46, maxHeight: 110, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(90,160,255,0.45)', backgroundColor: 'rgba(6,18,44,0.95)', color: C.white, fontFamily: F.r, fontSize: 14, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11 },
+  input: { flex: 1, minHeight: 46, maxHeight: 110, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(90,160,255,0.45)', backgroundColor: 'rgba(6,18,44,0.95)', color: theme.white, fontFamily: F.r, fontSize: 14, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11 },
   sendBtn: { width: 46, height: 46, borderRadius: 23, marginLeft: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1F6BFF', borderWidth: 1.4, borderColor: '#A9E1FF' },
   sendOff: { opacity: 0.45 },
   themeRow: { flexDirection: 'row', paddingHorizontal: 14, gap: 8, marginBottom: 6, flexWrap: 'wrap' },
   themeChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(17,34,74,0.7)', borderWidth: 1, borderColor: 'rgba(74,150,255,0.2)' },
   themeChipOn: { borderColor: '#7FC4FF', backgroundColor: '#16305C' },
-  themeChipText: { fontFamily: F.m, fontSize: 11, color: C.white },
-});
+  themeChipText: { fontFamily: F.m, fontSize: 11, color: theme.white },
+  });
+}
