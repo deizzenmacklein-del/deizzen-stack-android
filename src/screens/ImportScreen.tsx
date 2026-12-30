@@ -61,8 +61,8 @@ export function ImportScreen({
       />
       <Text style={styles.hint}>
         {isOnboarding
-          ? 'You can do this later under Profile. A new account waits for approval before it can create accounts.'
-          : 'A new account waits for approval before it can create accounts.'}
+          ? 'You can do this later under Profile. A new app account starts on the free 2-day trial with no approval step.'
+          : 'A new app account starts on the free 2-day trial with no approval step.'}
       </Text>
     </AuthCard>
   );

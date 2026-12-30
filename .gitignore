@@ -45,3 +45,6 @@ yarn-error.*
 dist-web/
 shots/
 .vm-sdk/
+
+# local server working copy
+.work/

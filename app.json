@@ -2,8 +2,8 @@
   "expo": {
     "name": "Deizzen Stack",
     "slug": "deizzen-stack-android",
-    "version": "1.0.2",
-    "runtimeVersion": "1.0.2",
+    "version": "1.0.3",
+    "runtimeVersion": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "deizzenstack",
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "com.deizzen.stack",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#030918",
         "foregroundImage": "./assets/android-icon-foreground.png",

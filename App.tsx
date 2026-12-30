@@ -13,7 +13,11 @@ import { GlowCard } from './src/components/GlowCard';
 import { BottomBar, TabKey } from './src/components/BottomBar';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
-import { ComingSoonScreen } from './src/screens/ComingSoonScreen';
+import { AccountsScreen, AccountDetailScreen } from './src/screens/AccountsScreen';
+import { CreateScreen } from './src/screens/CreateScreen';
+import { ServersScreen } from './src/screens/ServersScreen';
+import { AdminScreen } from './src/screens/AdminScreen';
+import { InfoScreen, InfoTopic, NotificationsScreen } from './src/screens/MoreScreens';
 import { AuthLandingScreen } from './src/screens/AuthLandingScreen';
 import { SignUpScreen } from './src/screens/SignUpScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
@@ -31,14 +35,14 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 // Never wait on fonts longer than this: the app shows with the system font.
 const FONT_TIMEOUT_MS = 3500;
 
-const SOON = {
-  users: { title: 'Users', icon: 'account-group' },
-  servers: { title: 'Servers', icon: 'server' },
-  plus: { title: 'Quick Actions', icon: 'plus-circle' },
-} as const;
-
 type AuthStep = 'landing' | 'signup' | 'login';
 type Onboarding = null | 'profile' | 'import';
+type Overlay =
+  | null
+  | { kind: 'account'; id: number }
+  | { kind: 'admin' }
+  | { kind: 'notifications' }
+  | { kind: 'info'; topic: InfoTopic };
 
 function importMessage(me: MeData): string {
   if (!me.linked) return 'Telegram account connected.';
@@ -57,8 +61,15 @@ function Root() {
   const [onboarding, setOnboarding] = useState<Onboarding>(null);
   const [profileImport, setProfileImport] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [accountsKey, setAccountsKey] = useState(0);
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [createProtocol, setCreateProtocol] = useState('');
   const data = useHomeData(state.token, refreshKey);
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
+  const refreshAccounts = useCallback(() => {
+    setRefreshKey((k) => k + 1);
+    setAccountsKey((k) => k + 1);
+  }, []);
 
   const onPickPhoto = useCallback(() => {
     pickPhoto().then((err) => {
@@ -71,6 +82,7 @@ function Root() {
       await signIn(token);
       setOnboarding('profile');
       setTab('home');
+      setOverlay(null);
     },
     [signIn],
   );
@@ -81,6 +93,7 @@ function Root() {
       setOnboarding(null);
       setProfileImport(false);
       setTab('home');
+      setOverlay(null);
       setAuthStep('landing');
       refresh();
     },
@@ -93,8 +106,21 @@ function Root() {
     setOnboarding(null);
     setProfileImport(false);
     setTab('home');
+    setOverlay(null);
     setAuthStep('landing');
   }, [clearPhoto, signOut]);
+
+  const changeTab = useCallback((key: TabKey) => {
+    setOverlay(null);
+    if (key === 'plus') setCreateProtocol('');
+    setTab(key);
+  }, []);
+
+  const openCreate = useCallback((protocol?: string) => {
+    setOverlay(null);
+    setCreateProtocol(protocol || '');
+    setTab('plus');
+  }, []);
 
   if (state.loading) {
     return (
@@ -208,31 +234,87 @@ function Root() {
     );
   }
 
+  const token = state.token;
+  const isAdmin = !!(data.data?.me as any)?.is_admin;
+  let screen: React.ReactNode;
+  if (overlay?.kind === 'account') {
+    screen = (
+      <AccountDetailScreen
+        topInset={topInset}
+        token={token}
+        accountId={overlay.id}
+        onBack={() => setOverlay(null)}
+        onChanged={refreshAccounts}
+      />
+    );
+  } else if (overlay?.kind === 'admin') {
+    screen = <AdminScreen topInset={topInset} token={token} onBack={() => setOverlay(null)} />;
+  } else if (overlay?.kind === 'notifications') {
+    screen = <NotificationsScreen topInset={topInset} token={token} onBack={() => { setOverlay(null); refresh(); }} />;
+  } else if (overlay?.kind === 'info') {
+    screen = <InfoScreen topInset={topInset} topic={overlay.topic} onBack={() => setOverlay(null)} />;
+  } else if (tab === 'home') {
+    screen = (
+      <HomeScreen
+        topInset={topInset}
+        data={data}
+        photoUri={photoUri}
+        onPickPhoto={onPickPhoto}
+        onRefresh={refresh}
+        onOpenProfile={() => setTab('profile')}
+        onOpenAccounts={() => setTab('users')}
+        onOpenServers={() => setTab('servers')}
+        onOpenNotifications={() => setOverlay({ kind: 'notifications' })}
+        onOpenAdmin={() => setOverlay({ kind: 'admin' })}
+        onCreate={openCreate}
+      />
+    );
+  } else if (tab === 'users') {
+    screen = (
+      <AccountsScreen
+        topInset={topInset}
+        token={token}
+        isAdmin={isAdmin}
+        reloadKey={accountsKey}
+        onOpen={(id) => setOverlay({ kind: 'account', id })}
+      />
+    );
+  } else if (tab === 'plus') {
+    screen = (
+      <CreateScreen
+        topInset={topInset}
+        token={token}
+        planState={data.data?.me?.plan_state || null}
+        initialProtocol={createProtocol}
+        onCreated={refreshAccounts}
+        onOpenProfile={() => setTab('profile')}
+      />
+    );
+  } else if (tab === 'servers') {
+    screen = <ServersScreen topInset={topInset} token={token} />;
+  } else {
+    screen = (
+      <ProfileScreen
+        topInset={topInset}
+        token={token}
+        data={data.data}
+        photoUri={photoUri}
+        onPickPhoto={onPickPhoto}
+        onSignOut={onSignOut}
+        onConnectTelegram={() => setProfileImport(true)}
+        onOpenAdmin={() => setOverlay({ kind: 'admin' })}
+        onOpenNotifications={() => setOverlay({ kind: 'notifications' })}
+        onOpenInfo={(topic) => setOverlay({ kind: 'info', topic })}
+        onReload={refresh}
+      />
+    );
+  }
+
   return (
     <View style={styles.root}>
       <Background />
-      <View style={styles.screen}>
-        {tab === 'home' ? (
-          <HomeScreen
-            topInset={topInset}
-            data={data}
-            photoUri={photoUri}
-            onPickPhoto={onPickPhoto}
-            onOpenProfile={() => setTab('profile')}
-          />
-        ) : tab === 'profile' ? (
-          <ProfileScreen
-            topInset={topInset}
-            me={data.me}
-            photoUri={photoUri}
-            onSignOut={onSignOut}
-            onConnectTelegram={() => setProfileImport(true)}
-          />
-        ) : (
-          <ComingSoonScreen {...SOON[tab]} topInset={topInset} />
-        )}
-      </View>
-      <BottomBar active={tab} onChange={setTab} />
+      <View style={styles.screen}>{screen}</View>
+      {overlay === null ? <BottomBar active={tab} onChange={changeTab} /> : null}
     </View>
   );
 }

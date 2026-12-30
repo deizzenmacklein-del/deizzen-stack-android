@@ -29,6 +29,10 @@ on:
           - preview
           - armeabi-v7a
           - emulator
+      api_base:
+        description: 'Optional API base URL for test builds (e.g. http://10.0.2.2:8443/api). Leave empty for the real server.'
+        default: ''
+        type: string
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -98,6 +102,20 @@ jobs:
               if [ "$i" = 5 ]; then echo "::error::Could not push app.json"; exit 1; fi
             done
           fi
+
+      - name: Apply optional test API base
+        if: ${{ inputs.api_base != '' }}
+        env:
+          API_BASE_INPUT: ${{ inputs.api_base }}
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const eas = JSON.parse(fs.readFileSync('eas.json', 'utf8'));
+          const profile = process.env.BUILD_PROFILE || 'preview';
+          eas.build[profile] = eas.build[profile] || {};
+          eas.build[profile].env = { ...(eas.build[profile].env || {}), EXPO_PUBLIC_API_BASE: process.env.API_BASE_INPUT };
+          fs.writeFileSync('eas.json', JSON.stringify(eas, null, 2) + '\n');
+          NODE
 
       - name: Build APK with EAS
         run: |

@@ -2,11 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { CloudStackLogo } from './Logo';
-import { useToast } from './Toast';
 import { C, F } from '../theme';
 
-export function Header({ unread }: { unread: number | null }) {
-  const { show } = useToast();
+export function Header({ unread, onBell }: { unread: number | null; onBell?: () => void }) {
   const showBadge = typeof unread === 'number' && unread > 0;
   return (
     <View style={styles.row}>
@@ -18,7 +16,7 @@ export function Header({ unread }: { unread: number | null }) {
         </View>
       </View>
       <Pressable
-        onPress={() => show('Coming soon')}
+        onPress={onBell}
         style={styles.bellWrap}
         accessibilityRole="button"
         accessibilityLabel="Notifications"

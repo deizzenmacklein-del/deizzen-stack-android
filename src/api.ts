@@ -1,15 +1,18 @@
 import type { HealthData, MeData, StatsData } from './auth/types';
 
-export const API_BASE = 'https://panel.deizzen.net/api';
+// Set EXPO_PUBLIC_API_BASE for local emulator tests. Release builds use the real server.
+export const API_BASE = process.env.EXPO_PUBLIC_API_BASE || 'https://panel.deizzen.net/api';
 
 // Every request must settle: a slow or hung network never blocks the UI.
-const DEFAULT_TIMEOUT_MS = 10000;
+const DEFAULT_TIMEOUT_MS = 15000;
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  detail: string;
+  constructor(status: number, message: string, detail = '') {
     super(message);
     this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -41,11 +44,12 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string, 
       data = null;
     }
     if (!res.ok) {
-      const msg = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : '';
-      throw new ApiError(res.status, msg || 'server_error');
+      const obj = data && typeof data === 'object' ? (data as { error?: unknown; detail?: unknown }) : {};
+      throw new ApiError(res.status, obj.error ? String(obj.error) : 'server_error', obj.detail ? String(obj.detail) : '');
     }
     if (data && typeof data === 'object' && 'error' in data) {
-      throw new ApiError(res.status, String((data as { error: unknown }).error));
+      const obj = data as { error: unknown; detail?: unknown };
+      throw new ApiError(res.status, String(obj.error), obj.detail ? String(obj.detail) : '');
     }
     return data as T;
   } catch (err) {
@@ -56,10 +60,88 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string, 
   }
 }
 
+export function describeApiError(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 0) return 'No internet. Check your connection and try again.';
+    if (err.status >= 500) return 'The server had a problem. Try again in a moment.';
+    switch (err.message) {
+      case 'no_active_plan':
+        return 'Your trial has ended. Choose a plan to create an account.';
+      case 'trial_limit':
+        return 'You have used your trial accounts: one SSH and one Trojan, VLESS or VMess.';
+      case 'limit_reached':
+        return 'You reached the account limit for your plan.';
+      case 'protocol_not_in_plan':
+        return 'Your plan does not include this protocol.';
+      case 'username_taken':
+        return 'That username is already used. Choose another one.';
+      case 'code_used':
+        return 'That M-Pesa code was already sent.';
+      case 'confirm_required':
+        return 'Confirm first.';
+      case 'admin_only':
+        return 'Admin only. Link your Telegram owner account in Profile.';
+      case 'account_blocked':
+        return 'This account is blocked. Contact @deizzen.';
+      case 'not_your_account':
+        return 'This account belongs to another user.';
+      case 'account_not_found':
+        return 'Account not found.';
+      case 'speedtest_busy':
+        return err.detail || 'A speed test is already running. Try again in a minute.';
+      case 'order_closed':
+        return 'This order is already closed.';
+      case 'not_signed_in':
+        return 'Your sign-in ended. Log in again.';
+      case 'rate_limited':
+        return 'Too many tries. Wait a few minutes and try again.';
+    }
+    if (err.detail) return err.detail;
+    if (err.status === 403) return 'You cannot do that.';
+    return 'The server could not complete the request. Try again.';
+  }
+  return 'No internet or server problem. Check your connection and try again.';
+}
+
+export function apiGet<T = any>(path: string, token: string): Promise<T> {
+  return request<T>(path, {}, token);
+}
+
+export function apiPost<T = any>(path: string, body: Record<string, unknown>, token: string): Promise<T> {
+  return request<T>(path, { method: 'POST', body: JSON.stringify(body) }, token);
+}
+
 export interface AuthResult {
   token: string;
   me: MeData;
 }
+
+export type HomeData = {
+  me: MeData & { plan_state: PlanState; is_admin: boolean; timezone: string; linked?: boolean; approved?: boolean; app_username?: string };
+  health: HealthData | null;
+  stats: StatsData | null;
+  unread: number;
+  server: { domain: string; server_message: string };
+  maintenance: boolean;
+  protocols: { key: string; label: string }[];
+  plans: Plan[];
+  is_admin?: boolean;
+};
+
+export type PlanState = {
+  mode: 'none' | 'trial' | 'paid' | 'admin';
+  plan_name: string;
+  days_left: number;
+  expires_at: string | null;
+  trial: { granted: boolean; ssh_used: boolean; xray_used: boolean; ends_at: string | null; ended: boolean };
+  limits: { max_days: number; quota_gb: number; max_devices: number; speed_mbps: number; max_accounts: number };
+  allowed_protocols: string[];
+  owned: number;
+  slots_left: number;
+  subscription: null | { id: number; status: string; plan_key: string; plan_label: string; days: number; access: string; xray_proto: string; expires_at: string | null; days_left: number; terms_accepted: boolean };
+};
+
+export type Plan = { key: string; group: 'starter' | 'full'; label: string; days: number; amount: number };
 
 export function fetchHealth(): Promise<HealthData> {
   return request<HealthData>('/health');

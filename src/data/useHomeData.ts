@@ -1,43 +1,41 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchHealth, fetchMe, fetchStats, fetchUnread } from '../api';
-import type { HealthData, MeData, StatsData } from '../auth/types';
+import { apiGet, describeApiError, HomeData } from '../api';
 
 export interface HomeScreenData {
-  health: HealthData | null;
-  me: MeData | null;
-  stats: StatsData | null;
-  unread: number | null;
+  data: HomeData | null;
   loading: boolean;
+  error: string | null;
+  reload: () => void;
 }
 
-const EMPTY: HomeScreenData = { health: null, me: null, stats: null, unread: null, loading: false };
-
-export function useHomeData(token: string | null, refreshKey = 0) {
-  const [data, setData] = useState<HomeScreenData>(EMPTY);
+export function useHomeData(token: string | null, refreshKey = 0): HomeScreenData {
+  const [data, setData] = useState<HomeData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
 
   const load = useCallback(async () => {
-    setData((prev) => ({ ...prev, loading: true }));
-    const [health, me, stats, unread] = await Promise.allSettled([
-      fetchHealth(),
-      token ? fetchMe(token) : Promise.reject(new Error('no token')),
-      token ? fetchStats(token) : Promise.reject(new Error('no token')),
-      token ? fetchUnread(token) : Promise.reject(new Error('no token')),
-    ]);
-    setData({
-      health: health.status === 'fulfilled' ? health.value : null,
-      me: me.status === 'fulfilled' ? me.value : null,
-      stats: stats.status === 'fulfilled' ? stats.value : null,
-      unread: unread.status === 'fulfilled' ? unread.value.unread : null,
-      loading: false,
-    });
+    if (!token) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiGet<HomeData>('/app/home', token);
+      setData(res);
+    } catch (err) {
+      setError(describeApiError(err));
+    } finally {
+      setLoading(false);
+    }
   }, [token]);
 
   useEffect(() => {
-    setData((prev) => (token ? prev : EMPTY));
-    if (token) {
-      load();
+    if (!token) {
+      setData(null);
+      return;
     }
-  }, [token, refreshKey, load]);
+    load();
+  }, [token, refreshKey, tick, load]);
 
-  return data;
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+  return { data, loading, error, reload };
 }

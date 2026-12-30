@@ -2,17 +2,15 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GlowCard } from './GlowCard';
-import { useToast } from './Toast';
 import { C, F } from '../theme';
 
-type Tile = { icon: string; label: string };
+type Tile = { key: string; icon: string; label: string };
 
-function TileCard({ icon, label, height }: Tile & { height: number }) {
-  const { show } = useToast();
+function TileCard({ icon, label, height, onPress }: Tile & { height: number; onPress: () => void }) {
   return (
     <Pressable
       style={styles.tile}
-      onPress={() => show('Coming soon')}
+      onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
@@ -29,53 +27,59 @@ function TileCard({ icon, label, height }: Tile & { height: number }) {
 }
 
 const PROTOCOLS: Tile[] = [
-  { icon: 'console', label: 'SSH' },
-  { icon: 'shield-check', label: 'Trojan' },
-  { icon: 'lightning-bolt', label: 'VLESS' },
-  { icon: 'lan-connect', label: 'VMess' },
+  { key: 'ssh', icon: 'console', label: 'SSH' },
+  { key: 'trojan', icon: 'shield-check', label: 'Trojan' },
+  { key: 'vless', icon: 'lightning-bolt', label: 'VLESS' },
+  { key: 'vmess', icon: 'lan-connect', label: 'VMess' },
 ];
 
-const QUICK_ACTIONS: Tile[] = [
-  { icon: 'plus-circle', label: 'Create Account' },
-  { icon: 'speedometer', label: 'Speed Test' },
-  { icon: 'account-group', label: 'Live Users' },
-  { icon: 'cog', label: 'Settings' },
-];
-
-export function Protocols() {
-  const { show } = useToast();
+export function Protocols({ onPick }: { onPick: (protocol: string) => void }) {
   return (
     <View style={styles.section}>
       <View style={styles.header}>
         <Text style={styles.title}>Protocols</Text>
         <Pressable
           style={styles.seeAll}
-          onPress={() => show('Coming soon')}
+          onPress={() => onPick('')}
           accessibilityRole="button"
           accessibilityLabel="See all protocols"
         >
-          <Text style={styles.seeAllText}>See All</Text>
+          <Text style={styles.seeAllText}>Create</Text>
           <MaterialCommunityIcons name="chevron-right" size={16} color={C.cyan} />
         </Pressable>
       </View>
       <View style={styles.row}>
         {PROTOCOLS.map((p) => (
-          <TileCard key={p.label} {...p} height={76} />
+          <TileCard key={p.key} icon={p.icon} label={p.label} height={76} onPress={() => onPick(p.key)} />
         ))}
       </View>
     </View>
   );
 }
 
-export function QuickActions() {
+export function QuickActions({
+  onAction,
+  isAdmin,
+}: {
+  onAction: (key: string) => void;
+  isAdmin: boolean;
+}) {
+  const actions: Tile[] = [
+    { key: 'create', icon: 'plus-circle', label: 'Create Account' },
+    { key: 'accounts', icon: 'account-group', label: 'My Accounts' },
+    { key: 'servers', icon: 'speedometer', label: 'Servers' },
+    isAdmin
+      ? { key: 'admin', icon: 'shield-crown', label: 'Admin Panel' }
+      : { key: 'profile', icon: 'cog', label: 'Profile' },
+  ];
   return (
     <View style={styles.section}>
       <View style={styles.header}>
         <Text style={styles.title}>Quick Actions</Text>
       </View>
       <View style={styles.row}>
-        {QUICK_ACTIONS.map((a) => (
-          <TileCard key={a.label} {...a} height={86} />
+        {actions.map((a) => (
+          <TileCard key={a.key} icon={a.icon} label={a.label} height={86} onPress={() => onAction(a.key)} />
         ))}
       </View>
     </View>
