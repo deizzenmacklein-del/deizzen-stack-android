@@ -1,14 +1,19 @@
 export const C = {
-  bgDeep: '#02060F',
-  white: '#FFFFFF',
-  textDim: '#C3D1EE',
-  textMute: '#8FA3C8',
-  cyan: '#2CC8FF',
+  // Requested blue identity.
+  bgDeep: '#050B18',
+  bgSurface: '#0B1426',
+  bgElevated: '#111F36',
+  primary: '#2563EB',
+  electric: '#38BDF8',
+  white: '#F8FAFC',
+  textDim: '#94A3B8',
+  textMute: '#64748B',
+  cyan: '#38BDF8',
   green: '#2BE38A',
-  gold: '#FFD24A',
-  red: '#FF3B4E',
-  cardFill: ['#143A82', '#0C2557', '#07142F'] as const,
-  cardBorder: ['#4E9BFF', '#1E5AC8', '#0F3480'] as const,
+  gold: '#F59E0B',
+  red: '#EF4444',
+  cardFill: ['#111F36', '#0B1426', '#050B18'] as const,
+  cardBorder: ['#2563EB', '#1E3354', '#0B1426'] as const,
 };
 
 export const F = {

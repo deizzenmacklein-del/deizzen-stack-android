@@ -13,6 +13,7 @@ import { GlowCard } from './src/components/GlowCard';
 import { BottomBar, TabKey } from './src/components/BottomBar';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ChatScreen } from './src/screens/ChatScreen';
+import { CommunityScreen } from './src/screens/CommunityScreen';
 import { autoApplyUpdate } from './src/updates';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { AccountsScreen, AccountDetailScreen } from './src/screens/AccountsScreen';
@@ -337,6 +338,8 @@ function Root() {
         onOpen={(id) => setOverlay({ kind: 'account', id })}
       />
     );
+  } else if (tab === 'community') {
+    screen = <CommunityScreen topInset={topInset} token={token} />;
   } else if (tab === 'chat') {
     screen = <ChatScreen topInset={topInset} token={token} onReadChange={refresh} />;
   } else if (tab === 'plus') {

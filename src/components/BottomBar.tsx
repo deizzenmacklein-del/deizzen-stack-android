@@ -5,18 +5,18 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F } from '../theme';
 
-export type TabKey = 'home' | 'users' | 'chat' | 'servers' | 'plus' | 'profile';
+export type TabKey = 'home' | 'users' | 'community' | 'chat' | 'servers' | 'plus' | 'profile';
 
 type Tab = { key: TabKey; label: string; icon: string };
 
 const LEFT: Tab[] = [
   { key: 'home', label: 'Home', icon: 'home' },
-  { key: 'users', label: 'Users', icon: 'account-group' },
+  { key: 'users', label: 'Accounts', icon: 'account-group' },
 ];
 
 const RIGHT: Tab[] = [
-  { key: 'chat', label: 'Chat', icon: 'chat-processing' },
-  { key: 'servers', label: 'Servers', icon: 'server' },
+  { key: 'community', label: 'Community', icon: 'earth' },
+  { key: 'chat', label: 'Messages', icon: 'message-text' },
   { key: 'profile', label: 'Profile', icon: 'account' },
 ];
 

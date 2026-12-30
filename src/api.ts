@@ -215,3 +215,44 @@ export function unregisterPushToken(
     6000,
   );
 }
+
+// Community foundation
+export type CommunityPost = {
+  id: number;
+  author_name: string;
+  author_id: number | null;
+  text: string;
+  created_at: string;
+  like_count: number;
+  comment_count: number;
+  liked: boolean;
+};
+
+export type CommunityComment = {
+  id: number;
+  author_name: string;
+  author_id: number | null;
+  text: string;
+  created_at: string;
+};
+
+export function fetchCommunityFeed(token: string, before?: number): Promise<{ posts: CommunityPost[] }> {
+  const q = before ? `?before=${before}` : '';
+  return apiGet<{ posts: CommunityPost[] }>(`/app/community/feed${q}`, token);
+}
+
+export function createCommunityPost(token: string, text: string): Promise<{ ok: boolean; id: number }> {
+  return apiPost<{ ok: boolean; id: number }>('/app/community/posts', { text }, token);
+}
+
+export function toggleCommunityLike(token: string, postId: number): Promise<{ ok: boolean; liked: boolean; like_count: number }> {
+  return apiPost<{ ok: boolean; liked: boolean; like_count: number }>(`/app/community/posts/${postId}/like`, {}, token);
+}
+
+export function fetchCommunityComments(token: string, postId: number): Promise<{ comments: CommunityComment[] }> {
+  return apiGet<{ comments: CommunityComment[] }>(`/app/community/posts/${postId}/comments`, token);
+}
+
+export function createCommunityComment(token: string, postId: number, text: string): Promise<{ ok: boolean; id: number }> {
+  return apiPost<{ ok: boolean; id: number }>(`/app/community/posts/${postId}/comments`, { text }, token);
+}
