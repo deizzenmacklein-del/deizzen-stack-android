@@ -69,7 +69,11 @@ export function AuthLandingScreen({
                 : 'Check for updates'}
           </Text>
         </Pressable>
-        {text ? <Text style={[styles.status, { color: TONE_COLOR[text.tone] }]}>{text.text}</Text> : null}
+        {text ? (
+          <Text style={[styles.status, { color: TONE_COLOR[text.tone] }]}>{text.text}</Text>
+        ) : (
+          <Text style={styles.hint}>Checks for a newer version and restarts the app.</Text>
+        )}
       </GlowCard>
     </ScrollView>
   );
