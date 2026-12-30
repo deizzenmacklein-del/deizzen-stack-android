@@ -13,6 +13,8 @@ export const APP_VERSION: string = Constants.expoConfig?.version || '1.0.0';
 export const RUNTIME_VERSION: string =
   Updates.runtimeVersion || String(Constants.expoConfig?.runtimeVersion || '1.0.0');
 export const CHANNEL: string = Updates.channel || 'preview';
+// Short id of the running over-the-air update, or 'built-in' for the APK bundle.
+export const UPDATE_LABEL: string = Updates.updateId ? Updates.updateId.slice(0, 8) : 'built-in';
 
 export type Stage = 'checking' | 'downloading';
 
