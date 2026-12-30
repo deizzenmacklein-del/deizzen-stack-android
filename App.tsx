@@ -14,6 +14,7 @@ import { BottomBar, TabKey } from './src/components/BottomBar';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ChatScreen } from './src/screens/ChatScreen';
 import { CommunityScreen } from './src/screens/CommunityScreen';
+import { PulseScreen } from './src/screens/PulseScreen';
 import { autoApplyUpdate } from './src/updates';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { AccountsScreen, AccountDetailScreen } from './src/screens/AccountsScreen';
@@ -320,15 +321,15 @@ function Root() {
         onPickPhoto={onPickPhoto}
         onRefresh={refresh}
         onOpenProfile={() => setTab('profile')}
-        onOpenAccounts={() => setTab('users')}
+        onOpenAccounts={() => setTab('mystack')}
         onOpenServers={() => setTab('servers')}
         onOpenNotifications={() => setOverlay({ kind: 'notifications' })}
         onOpenAdmin={() => setOverlay({ kind: 'admin' })}
-        onOpenChat={() => setTab('chat')}
+        onOpenChat={() => setTab('messages')}
         onCreate={openCreate}
       />
     );
-  } else if (tab === 'users') {
+  } else if (tab === 'users' || tab === 'accounts' || tab === 'mystack') {
     screen = (
       <AccountsScreen
         topInset={topInset}
@@ -338,11 +339,13 @@ function Root() {
         onOpen={(id) => setOverlay({ kind: 'account', id })}
       />
     );
-  } else if (tab === 'community') {
+  } else if (tab === 'community' || tab === 'discover') {
     screen = <CommunityScreen topInset={topInset} token={token} />;
-  } else if (tab === 'chat') {
+  } else if (tab === 'chat' || tab === 'messages') {
     screen = <ChatScreen topInset={topInset} token={token} onReadChange={refresh} />;
-  } else if (tab === 'plus') {
+  } else if (tab === 'pulse') {
+    screen = <PulseScreen topInset={topInset} />;
+  } else if (tab === 'create' || tab === 'plus') {
     screen = (
       <CreateScreen
         topInset={topInset}

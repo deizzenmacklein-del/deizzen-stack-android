@@ -5,37 +5,34 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F } from '../theme';
 
-export type TabKey = 'home' | 'users' | 'community' | 'chat' | 'servers' | 'plus' | 'profile';
+export type TabKey = 'home' | 'discover' | 'pulse' | 'messages' | 'mystack' | 'create' | 'profile' | 'admin' | 'servers' | 'users' | 'community' | 'chat' | 'plus' | 'accounts';
 
 type Tab = { key: TabKey; label: string; icon: string };
 
-const LEFT: Tab[] = [
-  { key: 'home', label: 'Home', icon: 'home' },
-  { key: 'users', label: 'Accounts', icon: 'account-group' },
-];
-
-const RIGHT: Tab[] = [
-  { key: 'community', label: 'Community', icon: 'earth' },
-  { key: 'chat', label: 'Messages', icon: 'message-text' },
-  { key: 'profile', label: 'Profile', icon: 'account' },
+const TABS: Tab[] = [
+  { key: 'home', label: 'Home', icon: 'home-variant' },
+  { key: 'discover', label: 'Discover', icon: 'compass' },
+  { key: 'pulse', label: 'Pulse', icon: 'play-circle' },
+  { key: 'messages', label: 'Messages', icon: 'message-text' },
+  { key: 'mystack', label: 'My Stack', icon: 'server-network' },
 ];
 
 type Props = { active: TabKey; onChange: (key: TabKey) => void; chatUnread?: number };
 
 function TabButton({ tab, active, onPress, badge }: { tab: Tab; active: boolean; onPress: () => void; badge?: number }) {
-  const color = active ? '#3FB6FF' : '#9FB4D8';
+  const color = active ? C.electric : C.textDim;
   return (
     <Pressable style={styles.tab} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: active }} accessibilityLabel={badge ? `${tab.label}, ${badge} unread` : tab.label}>
       <View>
-        <MaterialCommunityIcons name={tab.icon as any} size={25} color={color} />
+        <MaterialCommunityIcons name={tab.icon as any} size={24} color={color} />
         {badge ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{badge > 99 ? '99+' : String(badge)}</Text>
           </View>
         ) : null}
       </View>
-      <Text style={[styles.tabLabel, { color: active ? C.white : '#B7C6E4' }]}>{tab.label}</Text>
-      {active && <View style={styles.activeDot} />}
+      <Text style={[styles.tabLabel, { color }]} numberOfLines={1}>{tab.label}</Text>
+      {active ? <View style={styles.activeDot} /> : null}
     </Pressable>
   );
 }
@@ -43,114 +40,54 @@ function TabButton({ tab, active, onPress, badge }: { tab: Tab; active: boolean;
 export function BottomBar({ active, onChange, chatUnread = 0 }: Props) {
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, 8);
+  const norm = (k: TabKey): TabKey => {
+    if (k === 'chat') return 'messages';
+    if (k === 'users' || k === 'accounts' || k === 'servers') return 'mystack';
+    if (k === 'community') return 'discover';
+    if (k === 'plus') return 'create';
+    return k;
+  };
+  const activeNorm = norm(active);
 
   return (
     <View style={styles.wrap} pointerEvents="box-none">
       <View style={[styles.bar, { paddingBottom: bottom }]}>
-        <View style={styles.side}>
-          {LEFT.map((t) => (
-            <TabButton key={t.key} tab={t} active={active === t.key} onPress={() => onChange(t.key)} />
-          ))}
-        </View>
-
-        <View style={styles.plusSlot}>
-          <Pressable
-            onPress={() => onChange('plus')}
-            accessibilityRole="button"
-            accessibilityLabel="Quick add"
-            style={styles.plusPress}
-          >
-            <View style={styles.plusGlow} />
-            <LinearGradient
-              colors={['#4FB4FF', '#1F6BFF', '#0F3FD8']}
-              start={{ x: 0.1, y: 0 }}
-              end={{ x: 0.9, y: 1 }}
-              style={styles.plusBtn}
-            >
-              <MaterialCommunityIcons name="plus" size={32} color={C.white} />
-            </LinearGradient>
-          </Pressable>
-        </View>
-
-        <View style={styles.side}>
-          {RIGHT.map((t) => (
-            <TabButton
-              key={t.key}
-              tab={t}
-              active={active === t.key}
-              onPress={() => onChange(t.key)}
-              badge={t.key === 'chat' ? chatUnread : 0}
-            />
-          ))}
-        </View>
+        {TABS.map((t) => (
+          <TabButton
+            key={t.key}
+            tab={t}
+            active={activeNorm === t.key}
+            onPress={() => onChange(t.key)}
+            badge={t.key === 'messages' ? chatUnread : 0}
+          />
+        ))}
       </View>
+      <Pressable style={[styles.createFab, { bottom: bottom + 8 }]} onPress={() => onChange('create')} accessibilityRole="button" accessibilityLabel="Create">
+        <LinearGradient colors={['#38BDF8', '#2563EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.createFabInner}>
+          <MaterialCommunityIcons name="plus" size={24} color="#fff" />
+        </LinearGradient>
+      </Pressable>
     </View>
   );
 }
-
-const BAR_HEIGHT = 64;
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   bar: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: 'rgba(4,11,30,0.94)',
+    backgroundColor: 'rgba(5,11,24,0.96)',
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     borderTopWidth: 1,
-    borderColor: 'rgba(74,150,255,0.35)',
+    borderColor: 'rgba(56,189,248,0.18)',
     paddingTop: 9,
   },
-  side: { flex: 1, flexDirection: 'row' },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 2 },
-  tabLabel: { fontFamily: F.m, fontSize: 10.5, lineHeight: 15, marginTop: 2 },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -10,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    paddingHorizontal: 3,
-    backgroundColor: '#FF4D6A',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { fontFamily: F.b, fontSize: 9.5, color: C.white, lineHeight: 12 },
-  activeDot: {
-    position: 'absolute',
-    bottom: -7,
-    width: 18,
-    height: 2.5,
-    borderRadius: 2,
-    backgroundColor: '#3FB6FF',
-  },
-  plusSlot: { width: 76, alignItems: 'center', height: BAR_HEIGHT },
-  plusPress: {
-    position: 'absolute',
-    top: -20,
-    width: 74,
-    height: 74,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  plusGlow: {
-    position: 'absolute',
-    width: 74,
-    height: 74,
-    borderRadius: 37,
-    backgroundColor: 'rgba(47,130,255,0.28)',
-    borderWidth: 1,
-    borderColor: 'rgba(110,190,255,0.35)',
-  },
-  plusBtn: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.6,
-    borderColor: '#A9E1FF',
-  },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 2, minHeight: 48 },
+  tabLabel: { fontFamily: F.m, fontSize: 10, lineHeight: 14, marginTop: 2 },
+  badge: { position: 'absolute', top: -4, right: -10, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontFamily: F.b, fontSize: 9, color: '#fff', lineHeight: 12 },
+  activeDot: { position: 'absolute', bottom: -7, width: 16, height: 2.5, borderRadius: 2, backgroundColor: C.electric },
+  createFab: { position: 'absolute', right: 16, width: 48, height: 48, borderRadius: 24 },
+  createFabInner: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(147,220,255,0.7)' },
 });

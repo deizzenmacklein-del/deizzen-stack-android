@@ -92,7 +92,8 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={[styles.head, { paddingTop: topInset + 6 }]}>
-        <Text style={styles.title}>Community</Text>
+        <Text style={styles.title}>Discover</Text>
+        <Text style={styles.sub}>Community posts, people, and updates.</Text>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.composer}>
@@ -157,6 +158,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bgDeep },
   head: { paddingHorizontal: 16, paddingBottom: 8 },
   title: { fontFamily: F.b, fontSize: 22, color: C.white },
+  sub: { fontFamily: F.r, fontSize: 12, color: C.textDim, marginTop: 2 },
   scroll: { flex: 1 },
   content: { padding: 16, paddingBottom: 120 },
   composer: { backgroundColor: C.bgSurface, borderRadius: 16, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: C.cardBorder[1] },
