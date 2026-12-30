@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GlowCard } from './GlowCard';
 import { C, F } from '../theme';
@@ -17,12 +17,14 @@ export function AuthCard({
   children: React.ReactNode;
 }) {
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.wrap}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
+    <KeyboardAvoidingView style={styles.kav} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.wrap}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        automaticallyAdjustKeyboardInsets
+      >
       <GlowCard radius={26} style={styles.card} contentStyle={styles.cardContent}>
         {onBack ? (
           <Pressable onPress={onBack} style={styles.back} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back">
@@ -34,11 +36,13 @@ export function AuthCard({
         {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
         <View style={styles.body}>{children}</View>
       </GlowCard>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  kav: { flex: 1 },
   scroll: { flex: 1 },
   wrap: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 24 },
   card: { width: '100%' },

@@ -1,7 +1,10 @@
 import React from 'react';
+import { Animated, Easing } from 'react-native';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +14,7 @@ import {
 } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GlowCard } from './GlowCard';
+import { LinearGradient } from 'expo-linear-gradient';
 import { C, F } from '../theme';
 
 export function Card({ children, style, contentStyle }: { children: React.ReactNode; style?: any; contentStyle?: any }) {
@@ -58,14 +62,17 @@ export function Screen({
           <View style={k.headRight}>{right}</View>
         </View>
       ) : null}
-      <ScrollView
-        style={k.scroll}
-        contentContainerStyle={[k.content, { paddingTop: title ? 6 : topInset + 6 }]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {children}
-      </ScrollView>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 6 : 0}>
+        <ScrollView
+          style={k.scroll}
+          contentContainerStyle={[k.content, { paddingTop: title ? 6 : topInset + 6 }]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -163,6 +170,29 @@ export function BtnRow({ children }: { children: React.ReactNode }) {
   return <View style={k.btnRow}>{children}</View>;
 }
 
+function KFocusGlow({ active, radius, children }: { active: boolean; radius: number; children: React.ReactNode }) {
+  const spin = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    if (!active) { spin.stopAnimation(); spin.setValue(0); return; }
+    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [active, spin]);
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  return (
+    <View style={{ borderRadius: radius, padding: 1.5, overflow: 'hidden' }}>
+      {active ? (
+        <Animated.View style={{ position: 'absolute', top: -40, left: -40, right: -40, bottom: -40, transform: [{ rotate }] }}>
+          <LinearGradient colors={['#35E2FF', '#4F8CFF', '#A05CFF', '#FF5FA2', '#35E2FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />
+        </Animated.View>
+      ) : null}
+      <View style={{ borderRadius: radius - 1, borderWidth: 1.2, borderColor: active ? 'transparent' : 'rgba(110,190,255,0.4)', backgroundColor: 'rgba(5,18,46,0.78)', overflow: 'hidden' }}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 export function Input({
   label,
   value,
@@ -171,6 +201,10 @@ export function Input({
   keyboardType,
   secure,
   multiline,
+  returnKeyType,
+  onSubmitEditing,
+  blurOnSubmit,
+  autoCapitalize,
 }: {
   label: string;
   value: string;
@@ -179,23 +213,51 @@ export function Input({
   keyboardType?: 'default' | 'numeric' | 'decimal-pad' | 'email-address';
   secure?: boolean;
   multiline?: boolean;
+  returnKeyType?: 'done' | 'next' | 'go' | 'send';
+  onSubmitEditing?: () => void;
+  blurOnSubmit?: boolean;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 }) {
+  const [focused, setFocused] = React.useState(false);
+  const [show, setShow] = React.useState(false);
+  const isPassword = !!secure;
+  const borderColor = focused ? '#7B7CFF' : 'rgba(110,190,255,0.4)';
   return (
     <View style={{ marginBottom: 10 }}>
       <Text style={k.inputLabel}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={C.textMute}
-        keyboardType={keyboardType || 'default'}
-        secureTextEntry={secure}
-        multiline={multiline}
-        autoCapitalize="none"
-        autoCorrect={false}
-        style={[k.input, multiline && { minHeight: 76, textAlignVertical: 'top', paddingTop: 10 }]}
-        accessibilityLabel={label}
-      />
+      <KFocusGlow active={focused} radius={12}>
+        <View style={k.inputRowInner}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={C.textMute}
+          keyboardType={keyboardType || 'default'}
+          secureTextEntry={isPassword && !show}
+          multiline={multiline}
+          autoCapitalize={autoCapitalize ?? 'none'}
+          autoCorrect={false}
+          style={[k.input, multiline && { minHeight: 76, textAlignVertical: 'top', paddingTop: 10 }, isPassword && { paddingRight: 8 }]}
+          accessibilityLabel={label}
+          returnKeyType={returnKeyType ?? (multiline ? 'done' : 'next')}
+          onSubmitEditing={onSubmitEditing}
+          blurOnSubmit={blurOnSubmit ?? (returnKeyType ? returnKeyType !== 'next' : !multiline)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+        />
+        {isPassword ? (
+          <Pressable
+            onPress={() => setShow((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={show ? `Hide ${label}` : `Show ${label}`}
+            hitSlop={8}
+            style={k.eye}
+          >
+            <MaterialCommunityIcons name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={C.textDim} />
+          </Pressable>
+        ) : null}
+        </View>
+      </KFocusGlow>
     </View>
   );
 }
@@ -283,6 +345,8 @@ export const k = StyleSheet.create({
   btnText: { fontFamily: F.s, fontSize: 14 },
   btnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   inputLabel: { fontFamily: F.m, fontSize: 12.5, color: C.textDim, marginBottom: 5 },
+  inputRowInner: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 12 },
+  eye: { width: 42, height: 44, alignItems: 'center', justifyContent: 'center' },
   input: {
     minHeight: 44,
     borderRadius: 12,

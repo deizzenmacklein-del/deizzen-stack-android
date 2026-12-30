@@ -1,43 +1,136 @@
-import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, F } from '../theme';
 
-export function Field({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  secure = false,
-  editable = true,
-}: {
+const GLOW = ['#35E2FF', '#4F8CFF', '#A05CFF', '#FF5FA2', '#35E2FF'];
+
+function FocusGlow({ active, radius, children }: { active: boolean; radius: number; children: React.ReactNode }) {
+  const spin = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!active) {
+      spin.stopAnimation();
+      spin.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.timing(spin, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: true }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [active, spin]);
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  return (
+    <View style={[glowStyles.wrap, { borderRadius: radius }]}>
+      {active ? (
+        <Animated.View style={[glowStyles.spin, { transform: [{ rotate }] }]}>
+          <LinearGradient colors={GLOW as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={glowStyles.gradient} />
+        </Animated.View>
+      ) : null}
+      <View style={[glowStyles.inner, { borderRadius: radius - 1, borderColor: active ? 'transparent' : 'rgba(110,190,255,0.4)' }]}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+const glowStyles = StyleSheet.create({
+  wrap: { padding: 1.5, overflow: 'hidden' },
+  spin: { position: 'absolute', top: -40, left: -40, right: -40, bottom: -40 },
+  gradient: { flex: 1 },
+  inner: { borderWidth: 1.2, backgroundColor: 'rgba(5,18,46,0.78)', overflow: 'hidden' },
+});
+
+export type FieldProps = {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
   secure?: boolean;
   editable?: boolean;
-}) {
+  returnKeyType?: 'done' | 'next' | 'go' | 'send';
+  onSubmitEditing?: () => void;
+  blurOnSubmit?: boolean;
+  autoComplete?: 'username' | 'password' | 'name' | 'off';
+  textContentType?: 'username' | 'password' | 'newPassword' | 'name' | 'none';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+};
+
+export const Field = forwardRef<React.ComponentRef<typeof TextInput>, FieldProps>(function Field(
+  {
+    label,
+    value,
+    onChangeText,
+    placeholder,
+    secure = false,
+    editable = true,
+    returnKeyType,
+    onSubmitEditing,
+    blurOnSubmit,
+    autoComplete = 'off',
+    textContentType = 'none',
+    autoCapitalize = 'none',
+  },
+  ref,
+) {
+  const innerRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  useImperativeHandle(ref, () => innerRef.current as React.ComponentRef<typeof TextInput>);
+  const [focused, setFocused] = useState(false);
+  const [show, setShow] = useState(false);
+  const isPassword = secure;
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={C.textMute}
-        secureTextEntry={secure}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="off"
-        editable={editable}
-        selectionColor="#5CB6FF"
-        style={styles.input}
-        accessibilityLabel={label}
-      />
+      <FocusGlow active={focused} radius={12}>
+        <View style={styles.inputRow}>
+          <TextInput
+            ref={innerRef}
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            placeholderTextColor={C.textMute}
+            secureTextEntry={isPassword && !show}
+            autoCapitalize={autoCapitalize}
+            autoCorrect={false}
+            autoComplete={autoComplete}
+            textContentType={textContentType}
+            editable={editable}
+            selectionColor="#5CB6FF"
+            style={[styles.input, isPassword && styles.inputWithEye]}
+            accessibilityLabel={label}
+            returnKeyType={returnKeyType}
+            onSubmitEditing={onSubmitEditing}
+            blurOnSubmit={blurOnSubmit ?? (returnKeyType !== 'next')}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+          />
+          {isPassword ? (
+            <Pressable
+              onPress={() => setShow((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel={show ? `Hide ${label}` : `Show ${label}`}
+              hitSlop={8}
+              style={styles.eye}
+            >
+              <MaterialCommunityIcons name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={C.textDim} />
+            </Pressable>
+          ) : null}
+        </View>
+      </FocusGlow>
     </View>
   );
-}
+});
 
 export function PrimaryButton({
   label,
@@ -60,7 +153,7 @@ export function PrimaryButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: off, busy }}
-      style={[styles.primaryPress, off && styles.off]}
+      style={({ pressed }) => [styles.primaryPress, off && styles.off, pressed && !off && styles.pressed]}
     >
       <LinearGradient
         colors={['#4FB4FF', '#1F6BFF', '#0F3FD8']}
@@ -92,7 +185,7 @@ export function SecondaryButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      style={[styles.secondary, disabled && styles.off]}
+      style={({ pressed }) => [styles.secondary, disabled && styles.off, pressed && !disabled && styles.pressedSoft]}
     >
       <Text style={styles.secondaryText}>{label}</Text>
     </Pressable>
@@ -127,17 +220,18 @@ export function ErrorText({ message }: { message: string | null }) {
 const styles = StyleSheet.create({
   field: { alignSelf: 'stretch', marginTop: 14 },
   label: { fontFamily: F.m, fontSize: 12.5, color: C.textDim, marginBottom: 6 },
+  inputRow: { flexDirection: 'row', alignItems: 'center', minHeight: 46 },
   input: {
-    height: 46,
-    borderRadius: 12,
-    borderWidth: 1.2,
-    borderColor: 'rgba(110,190,255,0.4)',
-    backgroundColor: 'rgba(5,18,46,0.65)',
+    flex: 1,
+    minHeight: 46,
     paddingHorizontal: 14,
     fontFamily: F.r,
     fontSize: 14.5,
     color: C.white,
+    paddingVertical: Platform.OS === 'ios' ? 12 : 8,
   },
+  inputWithEye: { paddingRight: 8 },
+  eye: { width: 42, height: 46, alignItems: 'center', justifyContent: 'center' },
   primaryPress: { alignSelf: 'stretch', marginTop: 18, borderRadius: 14 },
   primary: {
     flexDirection: 'row',
@@ -165,4 +259,6 @@ const styles = StyleSheet.create({
   link: { fontFamily: F.m, fontSize: 13.5, color: C.cyan, textAlign: 'center', marginTop: 16 },
   error: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: '#FFB454', marginTop: 12, alignSelf: 'stretch' },
   off: { opacity: 0.45 },
+  pressed: { transform: [{ scale: 0.985 }], opacity: 0.96 },
+  pressedSoft: { opacity: 0.82 },
 });

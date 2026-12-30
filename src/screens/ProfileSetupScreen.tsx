@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
+import { TextInput } from 'react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { describeAuthError } from '../auth/errors';
@@ -21,6 +22,7 @@ export function ProfileSetupScreen({
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const nameRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const pick = useCallback(async () => {
     setError(null);
@@ -57,7 +59,7 @@ export function ProfileSetupScreen({
           <Text style={styles.photoText}>Choose photo</Text>
         </Pressable>
       </View>
-      <Field label="Profile name" value={name} onChangeText={setName} placeholder="Your name" editable={!busy} />
+      <Field ref={nameRef} label="Profile name" value={name} onChangeText={setName} placeholder="Your name" editable={!busy} autoCapitalize="words" autoComplete="name" textContentType="name" returnKeyType="done" onSubmitEditing={submit} />
       <ErrorText message={error} />
       <PrimaryButton label="Continue" onPress={submit} busy={busy} accessibilityLabel="Continue" />
       <SecondaryButton label="Skip" onPress={onSkip} disabled={busy} accessibilityLabel="Skip" />

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn, ErrorLine, confirm } from '../components/Kit';
@@ -202,27 +202,30 @@ export function ChatScreen({
           })
         )}
       </ScrollView>
-      <View style={[styles.inputRow, { paddingBottom: bottomPad }]}>
-        <TextInput
-          style={styles.input}
-          value={text}
-          onChangeText={setText}
-          placeholder="Write a message…"
-          placeholderTextColor="#7C90B5"
-          multiline
-          maxLength={1000}
-          editable={!sending}
-        />
-        <Pressable
-          style={[styles.sendBtn, (!text.trim() || sending) && styles.sendOff]}
-          onPress={send}
-          disabled={!text.trim() || sending}
-          accessibilityRole="button"
-          accessibilityLabel="Send message"
-        >
-          <MaterialCommunityIcons name="send" size={20} color={C.white} />
-        </Pressable>
-      </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 44 : 0}>
+        <View style={[styles.inputRow, { paddingBottom: bottomPad }]}>
+          <TextInput
+            style={styles.input}
+            value={text}
+            onChangeText={setText}
+            placeholder="Write a message…"
+            placeholderTextColor="#7C90B5"
+            multiline
+            maxLength={1000}
+            editable={!sending}
+            returnKeyType="default"
+          />
+          <Pressable
+            style={[styles.sendBtn, (!text.trim() || sending) && styles.sendOff]}
+            onPress={send}
+            disabled={!text.trim() || sending}
+            accessibilityRole="button"
+            accessibilityLabel="Send message"
+          >
+            <MaterialCommunityIcons name="send" size={20} color={C.white} />
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }

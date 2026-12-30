@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
+import { TextInput } from 'react-native';
 import { appLogin } from '../api';
 import { describeAuthError } from '../auth/errors';
 import { AuthCard } from '../components/AuthCard';
@@ -17,6 +18,8 @@ export function LoginScreen({
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const userRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const passRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const submit = useCallback(async () => {
     if (busy) return;
@@ -42,8 +45,8 @@ export function LoginScreen({
 
   return (
     <AuthCard title="Log in" subtitle="Use the username and password of your app account. It works on any phone." onBack={onBack}>
-      <Field label="Username" value={username} onChangeText={setUsername} placeholder="Your username" editable={!busy} />
-      <Field label="Password" value={password} onChangeText={setPassword} placeholder="Your password" secure editable={!busy} />
+      <Field ref={userRef} label="Username" value={username} onChangeText={setUsername} placeholder="Your username" editable={!busy} autoCapitalize="none" autoComplete="username" textContentType="username" returnKeyType="next" onSubmitEditing={() => passRef.current?.focus()} />
+      <Field ref={passRef} label="Password" value={password} onChangeText={setPassword} placeholder="Your password" secure editable={!busy} autoComplete="password" textContentType="password" returnKeyType="done" onSubmitEditing={submit} />
       <ErrorText message={error} />
       <PrimaryButton label="Log in" onPress={submit} busy={busy} accessibilityLabel="Log in" />
       <TextLink label="New here? Sign up" onPress={onSignUp} accessibilityLabel="Sign up instead" />
