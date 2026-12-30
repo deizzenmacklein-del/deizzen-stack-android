@@ -5,7 +5,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F } from '../theme';
 
-export type TabKey = 'home' | 'users' | 'servers' | 'plus' | 'profile';
+export type TabKey = 'home' | 'users' | 'chat' | 'servers' | 'plus' | 'profile';
 
 type Tab = { key: TabKey; label: string; icon: string };
 
@@ -15,24 +15,32 @@ const LEFT: Tab[] = [
 ];
 
 const RIGHT: Tab[] = [
+  { key: 'chat', label: 'Chat', icon: 'chat-processing' },
   { key: 'servers', label: 'Servers', icon: 'server' },
   { key: 'profile', label: 'Profile', icon: 'account' },
 ];
 
-type Props = { active: TabKey; onChange: (key: TabKey) => void };
+type Props = { active: TabKey; onChange: (key: TabKey) => void; chatUnread?: number };
 
-function TabButton({ tab, active, onPress }: { tab: Tab; active: boolean; onPress: () => void }) {
+function TabButton({ tab, active, onPress, badge }: { tab: Tab; active: boolean; onPress: () => void; badge?: number }) {
   const color = active ? '#3FB6FF' : '#9FB4D8';
   return (
-    <Pressable style={styles.tab} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: active }}>
-      <MaterialCommunityIcons name={tab.icon as any} size={25} color={color} />
+    <Pressable style={styles.tab} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: active }} accessibilityLabel={badge ? `${tab.label}, ${badge} unread` : tab.label}>
+      <View>
+        <MaterialCommunityIcons name={tab.icon as any} size={25} color={color} />
+        {badge ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{badge > 99 ? '99+' : String(badge)}</Text>
+          </View>
+        ) : null}
+      </View>
       <Text style={[styles.tabLabel, { color: active ? C.white : '#B7C6E4' }]}>{tab.label}</Text>
       {active && <View style={styles.activeDot} />}
     </Pressable>
   );
 }
 
-export function BottomBar({ active, onChange }: Props) {
+export function BottomBar({ active, onChange, chatUnread = 0 }: Props) {
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, 8);
 
@@ -66,7 +74,13 @@ export function BottomBar({ active, onChange }: Props) {
 
         <View style={styles.side}>
           {RIGHT.map((t) => (
-            <TabButton key={t.key} tab={t} active={active === t.key} onPress={() => onChange(t.key)} />
+            <TabButton
+              key={t.key}
+              tab={t}
+              active={active === t.key}
+              onPress={() => onChange(t.key)}
+              badge={t.key === 'chat' ? chatUnread : 0}
+            />
           ))}
         </View>
       </View>
@@ -90,7 +104,20 @@ const styles = StyleSheet.create({
   },
   side: { flex: 1, flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 2 },
-  tabLabel: { fontFamily: F.m, fontSize: 11.5, lineHeight: 16, marginTop: 2 },
+  tabLabel: { fontFamily: F.m, fontSize: 10.5, lineHeight: 15, marginTop: 2 },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -10,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3,
+    backgroundColor: '#FF4D6A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontFamily: F.b, fontSize: 9.5, color: C.white, lineHeight: 12 },
   activeDot: {
     position: 'absolute',
     bottom: -7,

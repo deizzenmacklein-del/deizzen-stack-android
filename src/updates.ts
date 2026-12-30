@@ -58,6 +58,39 @@ async function fetchLatestManifest(): Promise<UpdateManifest | null> {
   }
 }
 
+let autoTried = false;
+
+/**
+ * Silent update check at app start. If a compatible over-the-air update is
+ * ready, download it and restart the app at once, so users do not have to
+ * open the update panel or install a new APK for JS-only changes.
+ * Never throws; gives up quickly when offline.
+ */
+export async function autoApplyUpdate(): Promise<boolean> {
+  if (autoTried || !Updates.isEnabled) return false;
+  autoTried = true;
+  try {
+    const remote = await Promise.race([fetchLatestManifest(), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
+    if (remote?.runtimeVersion && compareVersions(remote.runtimeVersion, RUNTIME_VERSION) > 0) {
+      return false; // needs a new APK; the Profile panel tells the user
+    }
+    const check = await Promise.race([
+      Updates.checkForUpdateAsync(),
+      new Promise<null>((r) => setTimeout(() => r(null), 6000)),
+    ]);
+    if (!check || !check.isAvailable) return false;
+    const fetched = await Promise.race([
+      Updates.fetchUpdateAsync(),
+      new Promise<null>((r) => setTimeout(() => r(null), 25000)),
+    ]);
+    if (!fetched || (!fetched.isNew && !fetched.isRollBackToEmbedded)) return false;
+    await Updates.reloadAsync();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Check for an over-the-air update. If one exists, download it and restart
  * the app with it. If the newest published update needs a newer native

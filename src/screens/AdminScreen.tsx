@@ -18,7 +18,7 @@ const TABS = [
   { key: 'server', label: 'Server' },
 ];
 
-export function AdminScreen({ topInset, token, onBack }: { topInset: number; token: string; onBack: () => void }) {
+export function AdminScreen({ topInset, token, onBack, onOpenAccount }: { topInset: number; token: string; onBack: () => void; onOpenAccount?: (id: number) => void }) {
   const { show } = useToast();
   const [tab, setTab] = useState('overview');
   const [data, setData] = useState<any>(null);
@@ -179,6 +179,7 @@ export function AdminScreen({ topInset, token, onBack }: { topInset: number; tok
                 <Btn kind="small" label={`+${days || 0} days`} onPress={() => act(`a${a.id}`, '/admin/accounts/action', { account_id: a.id, action: 'add_days', days: Number(days) || 0 }, 'Days added')} />
                 <Btn kind="small" label={`-${days || 0} days`} onPress={() => confirm('Reduce days?', `Reduce ${days} days from ${a.username}.`, () => act(`ar${a.id}`, '/admin/accounts/action', { account_id: a.id, action: 'reduce_days', days: Number(days) || 0 }, 'Days reduced'))} />
                 <Btn kind="small" label={a.status === 'active' ? 'Turn off' : 'Turn on'} onPress={() => act(`ao${a.id}`, '/admin/accounts/action', { account_id: a.id, action: a.status === 'active' ? 'off' : 'on' }, 'Account updated')} />
+                {onOpenAccount ? <Btn kind="small" label="Manage" icon="wrench" onPress={() => onOpenAccount(Number(a.id))} /> : null}
               </BtnRow>
             </Card>
           ))}

@@ -22,6 +22,7 @@ type Props = {
   onOpenServers: () => void;
   onOpenNotifications: () => void;
   onOpenAdmin: () => void;
+  onOpenChat: () => void;
   onCreate: (protocol?: string) => void;
 };
 
@@ -43,6 +44,7 @@ export function HomeScreen({
   onOpenServers,
   onOpenNotifications,
   onOpenAdmin,
+  onOpenChat,
   onCreate,
 }: Props) {
   const hd = data.data;
@@ -98,6 +100,7 @@ export function HomeScreen({
             else if (key === 'accounts') onOpenAccounts();
             else if (key === 'servers') onOpenServers();
             else if (key === 'admin') onOpenAdmin();
+            else if (key === 'chat') onOpenChat();
             else onOpenProfile();
           }}
         />

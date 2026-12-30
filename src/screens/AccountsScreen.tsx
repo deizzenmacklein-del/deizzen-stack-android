@@ -58,6 +58,8 @@ export type AccountDetail = AccountSummary & {
   history: { ts: string; action: string; status: string; detail: string | null }[];
   requests: { id: number; kind: string; days: number; gb: number; status: string; created_at: string }[];
   max_speed_mbps?: number;
+  admin_view?: boolean;
+  owner?: string;
 };
 
 export function gb(bytes: number): string {
@@ -162,12 +164,14 @@ export function AccountDetailScreen({
   topInset,
   token,
   accountId,
+  isAdmin = false,
   onBack,
   onChanged,
 }: {
   topInset: number;
   token: string;
   accountId: number;
+  isAdmin?: boolean;
   onBack: () => void;
   onChanged: () => void;
 }) {
@@ -184,6 +188,8 @@ export function AccountDetailScreen({
   const [renewMsg, setRenewMsg] = useState('');
   const [topupGb, setTopupGb] = useState('5');
   const [topupMsg, setTopupMsg] = useState('');
+  const [adminDays, setAdminDays] = useState('30');
+  const [adminGb, setAdminGb] = useState('5');
   const [tick, setTick] = useState(0);
 
   const load = useCallback(async () => {
@@ -410,6 +416,40 @@ export function AccountDetailScreen({
           </View>
         ) : null}
       </Card>
+
+      {isAdmin || acct.admin_view ? (
+        <Card>
+          <Title>Admin: manage this account</Title>
+          {acct.owner ? <Row label="Owner" value={acct.owner} /> : null}
+          <Text style={k2.sub}>You are the admin. Changes here apply to this member's account immediately.</Text>
+          <Input label="Add or reduce days" value={adminDays} onChangeText={setAdminDays} keyboardType="numeric" />
+          <BtnRow>
+            <Btn
+              kind="small"
+              label={`Add ${adminDays || 0} days`}
+              busy={busy === 'add_days'}
+              onPress={() => run('add_days', { days: Number(adminDays) || 0 })}
+            />
+            <Btn
+              kind="small"
+              label={`Reduce ${adminDays || 0} days`}
+              busy={busy === 'reduce_days'}
+              onPress={() =>
+                confirm('Reduce days?', `Reduce ${adminDays || 0} days from ${acct.username}.`, () =>
+                  run('reduce_days', { days: Number(adminDays) || 0 }),
+                )
+              }
+            />
+          </BtnRow>
+          <Input label="Top up by admin (GB)" value={adminGb} onChangeText={setAdminGb} keyboardType="decimal-pad" />
+          <Btn
+            kind="small"
+            label="Apply top-up"
+            busy={busy === 'topup'}
+            onPress={() => confirm('Apply top-up?', `Add ${adminGb || 0} GB to ${acct.username} without payment?`, () => run('topup', { gb: Number(adminGb) || 0 }))}
+          />
+        </Card>
+      ) : null}
 
       <Card>
         <Title>Renew or top up</Title>

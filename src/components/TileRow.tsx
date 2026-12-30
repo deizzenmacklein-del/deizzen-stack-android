@@ -67,6 +67,7 @@ export function QuickActions({
   const actions: Tile[] = [
     { key: 'create', icon: 'plus-circle', label: 'Create Account' },
     { key: 'accounts', icon: 'account-group', label: 'My Accounts' },
+    { key: 'chat', icon: 'chat-processing', label: 'Chat' },
     { key: 'servers', icon: 'speedometer', label: 'Servers' },
     isAdmin
       ? { key: 'admin', icon: 'shield-crown', label: 'Admin Panel' }

@@ -12,6 +12,8 @@ import { Background } from './src/components/Background';
 import { GlowCard } from './src/components/GlowCard';
 import { BottomBar, TabKey } from './src/components/BottomBar';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { ChatScreen } from './src/screens/ChatScreen';
+import { autoApplyUpdate } from './src/updates';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { AccountsScreen, AccountDetailScreen } from './src/screens/AccountsScreen';
 import { CreateScreen } from './src/screens/CreateScreen';
@@ -41,7 +43,7 @@ type AuthStep = 'landing' | 'signup' | 'login';
 type Onboarding = null | 'profile' | 'import';
 type Overlay =
   | null
-  | { kind: 'account'; id: number }
+  | { kind: 'account'; id: number; backTo?: 'admin' }
   | { kind: 'admin' }
   | { kind: 'notifications' }
   | { kind: 'info'; topic: InfoTopic };
@@ -75,8 +77,10 @@ function Root() {
   }, []);
 
   // Phone push alerts: set up channels once, then register this device when signed in.
+  // Also apply a ready over-the-air update at start, so JS changes arrive without a new APK.
   useEffect(() => {
     configurePush();
+    autoApplyUpdate().catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -288,12 +292,20 @@ function Root() {
         topInset={topInset}
         token={token}
         accountId={overlay.id}
-        onBack={() => setOverlay(null)}
+        isAdmin={isAdmin}
+        onBack={() => setOverlay(overlay.backTo === 'admin' ? { kind: 'admin' } : null)}
         onChanged={refreshAccounts}
       />
     );
   } else if (overlay?.kind === 'admin') {
-    screen = <AdminScreen topInset={topInset} token={token} onBack={() => setOverlay(null)} />;
+    screen = (
+      <AdminScreen
+        topInset={topInset}
+        token={token}
+        onBack={() => setOverlay(null)}
+        onOpenAccount={(id) => setOverlay({ kind: 'account', id, backTo: 'admin' })}
+      />
+    );
   } else if (overlay?.kind === 'notifications') {
     screen = <NotificationsScreen topInset={topInset} token={token} onBack={() => { setOverlay(null); refresh(); }} />;
   } else if (overlay?.kind === 'info') {
@@ -311,6 +323,7 @@ function Root() {
         onOpenServers={() => setTab('servers')}
         onOpenNotifications={() => setOverlay({ kind: 'notifications' })}
         onOpenAdmin={() => setOverlay({ kind: 'admin' })}
+        onOpenChat={() => setTab('chat')}
         onCreate={openCreate}
       />
     );
@@ -324,6 +337,8 @@ function Root() {
         onOpen={(id) => setOverlay({ kind: 'account', id })}
       />
     );
+  } else if (tab === 'chat') {
+    screen = <ChatScreen topInset={topInset} token={token} onReadChange={refresh} />;
   } else if (tab === 'plus') {
     screen = (
       <CreateScreen
@@ -362,7 +377,9 @@ function Root() {
     <View style={styles.root}>
       <Background />
       <View style={styles.screen}>{screen}</View>
-      {overlay === null ? <BottomBar active={tab} onChange={changeTab} /> : null}
+      {overlay === null ? (
+        <BottomBar active={tab} onChange={changeTab} chatUnread={data.data?.chat_unread ?? 0} />
+      ) : null}
     </View>
   );
 }

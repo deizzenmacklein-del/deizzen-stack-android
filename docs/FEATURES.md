@@ -175,6 +175,29 @@ Bot text functions map to app copy in these places:
   torrent, referrals, activity, backup, maintenance, notice) → Admin panel sections and Servers admin section.
 - Top-up/renew approved/declined texts → notifications after admin decision.
 
+## 8b. Admin (all accounts), Telegram admin roles, Members Chat, auto update
+
+- **Admin manages every account**: the admin role opens any member's account from Admin > Accounts > **Manage**
+  (Account detail in admin mode, back returns to Admin). On any account the admin can do everything the owner can:
+  turn on/off, devices, speed limit, password, reset ID, disconnect, delete (with confirm), add or reduce days, and a
+  direct **top-up (GB)** without payment. Server side `_owns()` returns true for admin, `/api/admin/accounts/action`
+  accepts the same actions as `/api/app/accounts/<id>/action`, plus `topup`. Members still get 403 on other accounts.
+- **Telegram admin roles apply in the app**: `_admin_tg_ids()` = `ADMIN_ID` plus every `bot_users` row with status
+  `owner` or `admin`. An app account linked to such a Telegram ID signs in with `me.is_admin = true` and gets Admin.
+  Promoting/demoting in Telegram takes effect at the next sign-in/refresh.
+- **Members Chat**: one community room (`general`, "Members Chat") for signed-in app accounts.
+  - Chat tab in the bottom bar (and Chat tile on Home) with an unread badge (`/app/home` → `chat_unread`).
+  - `GET /api/app/chat[?after=<id>]` (latest 100, poll for new), `POST /api/app/chat` (`text`, max 1000 chars,
+    10 messages per 30 s), `POST /api/app/chat/read` (`last_id`), `POST /api/app/chat/<id>/delete`.
+  - Members remove their own messages; the admin removes any message (soft delete: "Message removed").
+    Deleted rows stay in the room for context. No per-message push alerts.
+  - Tables `chat_messages`, `chat_reads`, created by `app_chat.ensure_tables`.
+- **Auto update**: the app checks for an over-the-air update on every start (`autoApplyUpdate` in `src/updates.ts`),
+  downloads it and reloads at once, so current users get JS changes without downloading a new APK and without using
+  the Profile update panel. The Profile panel still shows the update button as a manual fallback.
+  The latest release APK is rebuilt after JS changes so new users who download the link get everything embedded;
+  their app then keeps itself updated the same way.
+
 ## 9. Known gaps or not working (honest list)
 
 1. **Phone push alerts (Firebase)**: server + app code are built (see `docs/PUSH_SETUP.md`). Push delivery still
@@ -189,3 +212,7 @@ Bot text functions map to app copy in these places:
 4. **Referrals** need a Telegram account (link uses Telegram start payload), same as the bot.
 5. **Terms acceptance** for app-only users is stored as a setting acceptance (`terms:<id>`); for Telegram-linked users it
    also updates `bot_paid_subs.terms_accepted`.
+6. **Chat and admin account changes depend on the server**: they are live only after the VPS runs the stage2 update
+   with server `main` commit `f8e5199` or later. Admin OS actions (password, reset ID, delete) call the same VPS helpers
+   as the owner flow and cannot run in the sandbox; API tests cover auth, ownership, days, top-up, speed, devices and
+   chat. Chat has no push alert per message; unread badge updates on Home refresh and every 4 s while Chat is open.

@@ -126,6 +126,7 @@ export type HomeData = {
   protocols: { key: string; label: string }[];
   plans: Plan[];
   is_admin?: boolean;
+  chat_unread?: number;
 };
 
 export type PlanState = {
