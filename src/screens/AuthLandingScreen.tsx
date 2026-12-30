@@ -72,7 +72,7 @@ export function AuthLandingScreen({
         {text ? (
           <Text style={[styles.status, { color: TONE_COLOR[text.tone] }]}>{text.text}</Text>
         ) : (
-          <Text style={styles.hint}>Checks for a newer version and restarts the app.</Text>
+          <Text style={styles.hint}>Checks for a newer version and restarts the app. No need to log in.</Text>
         )}
       </GlowCard>
     </ScrollView>
