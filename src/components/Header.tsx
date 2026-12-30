@@ -4,7 +4,8 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { CloudStackLogo } from './Logo';
 import { C, F } from '../theme';
 
-export function Header() {
+export function Header({ unread }: { unread: number | null }) {
+  const showBadge = typeof unread === 'number' && unread > 0;
   return (
     <View style={styles.row}>
       <View style={styles.brand}>
@@ -16,9 +17,11 @@ export function Header() {
       </View>
       <View style={styles.bellWrap}>
         <MaterialCommunityIcons name="bell-outline" size={29} color="#7FB6FF" />
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>3</Text>
-        </View>
+        {showBadge ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{unread > 99 ? '99+' : unread}</Text>
+          </View>
+        ) : null}
       </View>
     </View>
   );

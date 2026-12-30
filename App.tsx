@@ -13,6 +13,9 @@ import { BottomBar, TabKey } from './src/components/BottomBar';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { ComingSoonScreen } from './src/screens/ComingSoonScreen';
+import { SignInScreen } from './src/screens/SignInScreen';
+import { useAuth } from './src/auth';
+import { useHomeData } from './src/data';
 import { C } from './src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -27,15 +30,36 @@ function Root() {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<TabKey>('home');
   const topInset = Math.max(insets.top, 4);
+  const { state, signIn, signOut } = useAuth();
+  const data = useHomeData(state.token);
+
+  if (state.loading) {
+    return (
+      <View style={styles.root}>
+        <Background />
+      </View>
+    );
+  }
+
+  if (!state.token) {
+    return (
+      <View style={styles.root}>
+        <Background />
+        <View style={[styles.screen, { paddingTop: topInset, paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <SignInScreen onSignedIn={signIn} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>
       <Background />
       <View style={styles.screen}>
         {tab === 'home' ? (
-          <HomeScreen topInset={topInset} />
+          <HomeScreen topInset={topInset} data={data} />
         ) : tab === 'profile' ? (
-          <ProfileScreen topInset={topInset} />
+          <ProfileScreen topInset={topInset} me={data.me} onSignOut={signOut} />
         ) : (
           <ComingSoonScreen {...SOON[tab]} topInset={topInset} />
         )}

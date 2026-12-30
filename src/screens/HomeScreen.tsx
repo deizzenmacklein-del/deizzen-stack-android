@@ -5,8 +5,9 @@ import { ProfileCard } from '../components/ProfileCard';
 import { StatRow } from '../components/StatRow';
 import { ServerHealthCard } from '../components/ServerHealthCard';
 import { Protocols, QuickActions } from '../components/TileRow';
+import type { HomeScreenData } from '../data';
 
-export function HomeScreen({ topInset }: { topInset: number }) {
+export function HomeScreen({ topInset, data }: { topInset: number; data: HomeScreenData }) {
   return (
     <ScrollView
       style={styles.scroll}
@@ -15,10 +16,10 @@ export function HomeScreen({ topInset }: { topInset: number }) {
       bounces={false}
     >
       <View>
-        <Header />
-        <ProfileCard />
-        <StatRow />
-        <ServerHealthCard />
+        <Header unread={data.unread} />
+        <ProfileCard me={data.me} />
+        <StatRow serverCount={data.stats?.server_count ?? null} onlineUsers={data.stats?.online_users ?? null} />
+        <ServerHealthCard health={data.health} />
         <Protocols />
         <QuickActions />
       </View>

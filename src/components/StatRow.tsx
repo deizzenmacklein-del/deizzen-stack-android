@@ -4,17 +4,20 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GlowCard } from './GlowCard';
 import { C, F } from '../theme';
 
-type Item = { icon: string; value: string; label: string };
+const NA = 'Not available';
 
-const ITEMS: Item[] = [
-  { icon: 'server', value: '1', label: 'Server' },
-  { icon: 'account-group', value: '248', label: 'Online Users' },
-];
+function show(n: number | null): string {
+  return typeof n === 'number' && Number.isFinite(n) ? String(n) : NA;
+}
 
-export function StatRow() {
+export function StatRow({ serverCount, onlineUsers }: { serverCount: number | null; onlineUsers: number | null }) {
+  const items = [
+    { icon: 'server', value: show(serverCount), label: 'Server' },
+    { icon: 'account-group', value: show(onlineUsers), label: 'Online Users' },
+  ];
   return (
     <View style={styles.row}>
-      {ITEMS.map((item) => (
+      {items.map((item) => (
         <GlowCard key={item.label} radius={18} style={styles.card} contentStyle={styles.content}>
           <View style={styles.iconWrap}>
             <MaterialCommunityIcons name={item.icon as any} size={38} color="#3FB6FF" />

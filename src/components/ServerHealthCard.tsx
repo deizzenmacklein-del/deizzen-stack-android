@@ -4,6 +4,9 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { GlowCard } from './GlowCard';
 import { C, F } from '../theme';
+import type { HealthData } from '../auth/types';
+
+const NA = 'Not available';
 
 const CHART_W = 240;
 const CHART_H = 112;
@@ -21,11 +24,12 @@ const POINTS: [number, number][] = [
   [232, 22],
 ];
 
-function HealthRing({ percent = 98, size = 98 }: { percent?: number; size?: number }) {
+function HealthRing({ percent, size = 98 }: { percent: number | null; size?: number }) {
+  const pct = typeof percent === 'number' ? Math.max(0, Math.min(100, percent)) : 0;
   const sw = 8.5;
   const r = (size - sw) / 2;
   const c = 2 * Math.PI * r;
-  const dash = (percent / 100) * c;
+  const dash = (pct / 100) * c;
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
@@ -63,7 +67,7 @@ function HealthRing({ percent = 98, size = 98 }: { percent?: number; size?: numb
           origin={`${size / 2}, ${size / 2}`}
         />
       </Svg>
-      <Text style={styles.ringText}>{percent}%</Text>
+      <Text style={styles.ringText}>{typeof percent === 'number' ? `${Math.round(pct)}%` : '—'}</Text>
     </View>
   );
 }
@@ -80,22 +84,10 @@ function Chart() {
         </LinearGradient>
       </Defs>
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-        <Path
-          key={`v${i}`}
-          d={`M${10 + i * 32} 6 V${CHART_H}`}
-          stroke="#6EA8FF"
-          strokeOpacity={0.12}
-          strokeWidth={1}
-        />
+        <Path key={`v${i}`} d={`M${10 + i * 32} 6 V${CHART_H}`} stroke="#6EA8FF" strokeOpacity={0.12} strokeWidth={1} />
       ))}
       {[0, 1, 2, 3].map((i) => (
-        <Path
-          key={`h${i}`}
-          d={`M0 ${14 + i * 28} H${CHART_W}`}
-          stroke="#6EA8FF"
-          strokeOpacity={0.12}
-          strokeWidth={1}
-        />
+        <Path key={`h${i}`} d={`M0 ${14 + i * 28} H${CHART_W}`} stroke="#6EA8FF" strokeOpacity={0.12} strokeWidth={1} />
       ))}
       <Path d={area} fill="url(#areaGrad)" />
       <Path d={line} stroke="#3FA8FF" strokeOpacity={0.3} strokeWidth={7} fill="none" strokeLinejoin="round" strokeLinecap="round" />
@@ -107,41 +99,47 @@ function Chart() {
   );
 }
 
-type Metric = { icon: string; label: string; value: string };
-
-const METRICS: Metric[] = [
-  { icon: 'cpu-64-bit', label: 'CPU', value: '32%' },
-  { icon: 'memory', label: 'RAM', value: '48%' },
-  { icon: 'speedometer', label: 'Speed', value: '145 Mbps' },
-];
-
-export function ServerHealthCard() {
+export function ServerHealthCard({ health }: { health: HealthData | null }) {
+  const up = health ? health.server_up : null;
+  const metrics = [
+    { icon: 'cpu-64-bit', label: 'CPU', value: NA },
+    { icon: 'memory', label: 'RAM', value: NA },
+    {
+      icon: 'speedometer',
+      label: 'Speed',
+      value: health && health.speed_mbps !== null && health.speed_mbps !== undefined ? `${health.speed_mbps} Mbps` : NA,
+    },
+  ];
   return (
     <GlowCard radius={22} style={styles.card} contentStyle={styles.content}>
       <View style={styles.header}>
         <Text style={styles.title}>Server Health</Text>
         <View style={styles.online}>
-          <View style={styles.onlineDot} />
-          <Text style={styles.onlineText}>Online</Text>
+          <View style={[styles.onlineDot, up === false && styles.offDot]} />
+          <Text style={[styles.onlineText, up === false && styles.offText]}>
+            {up === null ? 'Unknown' : up ? 'Online' : 'Offline'}
+          </Text>
         </View>
       </View>
 
       <View style={styles.middle}>
-        <HealthRing percent={98} size={98} />
+        <HealthRing percent={health ? health.score_percent : null} size={98} />
         <View style={styles.chartWrap}>
           <Chart />
         </View>
       </View>
 
       <View style={styles.metrics}>
-        {METRICS.map((m, i) => (
+        {metrics.map((m, i) => (
           <React.Fragment key={m.label}>
             {i > 0 && <View style={styles.divider} />}
             <View style={styles.metric}>
               <MaterialCommunityIcons name={m.icon as any} size={25} color="#3FB0FF" />
               <View style={styles.metricText}>
                 <Text style={styles.metricLabel}>{m.label}</Text>
-                <Text style={styles.metricValue}>{m.value}</Text>
+                <Text style={styles.metricValue} numberOfLines={1}>
+                  {m.value}
+                </Text>
               </View>
             </View>
           </React.Fragment>
@@ -169,13 +167,15 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 4,
   },
+  offDot: { backgroundColor: C.red, shadowColor: C.red },
   onlineText: { fontFamily: F.m, fontSize: 13, color: C.green },
+  offText: { color: C.red },
   middle: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   chartWrap: { flex: 1, marginLeft: 10 },
   ringText: { fontFamily: F.b, fontSize: 23, color: C.white },
   metrics: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   metric: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  metricText: { marginLeft: 6 },
+  metricText: { marginLeft: 6, flexShrink: 1 },
   metricLabel: { fontFamily: F.r, fontSize: 11.5, lineHeight: 15, color: C.textMute },
   metricValue: { fontFamily: F.s, fontSize: 14.5, lineHeight: 20, color: C.white },
   divider: { width: 1, height: 32, backgroundColor: 'rgba(120,170,255,0.28)' },

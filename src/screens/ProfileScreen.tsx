@@ -13,6 +13,7 @@ import {
   UpdateOutcome,
 } from '../updates';
 import { C, F } from '../theme';
+import type { MeData } from '../auth/types';
 
 type Status =
   | { state: 'idle' }
@@ -43,7 +44,7 @@ function outcomeText(outcome: UpdateOutcome): { text: string; tone: 'ok' | 'warn
 
 const TONE_COLOR = { ok: C.green, warn: '#FFB454', info: C.textDim } as const;
 
-export function ProfileScreen({ topInset }: { topInset: number }) {
+export function ProfileScreen({ topInset, me, onSignOut }: { topInset: number; me: MeData | null; onSignOut: () => void }) {
   const [status, setStatus] = useState<Status>({ state: 'idle' });
   const busy = status.state === 'checking' || status.state === 'downloading';
 
@@ -58,6 +59,9 @@ export function ProfileScreen({ topInset }: { topInset: number }) {
 
   const outcome = status.state === 'done' ? status.outcome : null;
   const text = outcome ? outcomeText(outcome) : null;
+  const name = me ? me.first_name || me.username || 'Not available' : 'Not available';
+  const premium = me ? me.tier === 'premium' || me.tier === 'owner' : false;
+  const meta = me ? `${premium ? 'Premium' : 'Free'} · ${me.days_left} days left` : 'Not available';
 
   return (
     <ScrollView
@@ -72,8 +76,10 @@ export function ProfileScreen({ topInset }: { topInset: number }) {
           <Avatar size={62} />
         </View>
         <View style={styles.profileText}>
-          <Text style={styles.name}>Deizzen User</Text>
-          <Text style={styles.meta}>Premium · 24 days left</Text>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text style={styles.meta}>{meta}</Text>
         </View>
       </GlowCard>
 
@@ -131,6 +137,11 @@ export function ProfileScreen({ topInset }: { topInset: number }) {
           </Text>
         ) : null}
       </GlowCard>
+
+      <Pressable onPress={onSignOut} style={styles.signOutBtn} accessibilityRole="button" accessibilityLabel="Sign out of this phone">
+        <MaterialCommunityIcons name="logout" size={20} color={C.red} />
+        <Text style={styles.signOutText}>Sign out</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -190,4 +201,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(31,107,255,0.18)',
   },
   releaseText: { fontFamily: F.s, fontSize: 13.5, color: C.cyan, marginLeft: 6 },
+  signOutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 48,
+    borderRadius: 16,
+    marginTop: 2,
+    borderWidth: 1.2,
+    borderColor: 'rgba(255,59,78,0.55)',
+    backgroundColor: 'rgba(255,59,78,0.12)',
+  },
+  signOutText: { fontFamily: F.s, fontSize: 14.5, color: C.red, marginLeft: 8 },
 });

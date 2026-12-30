@@ -1,11 +1,15 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import * as ImagePicker from 'expo-image-picker';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { GlowCard } from './GlowCard';
 import { Avatar } from './Avatar';
 import { C, F } from '../theme';
+import type { MeData } from '../auth/types';
+
+const NA = 'Not available';
 
 function CardEarth() {
   return (
@@ -28,22 +32,49 @@ function CardEarth() {
   );
 }
 
-export function ProfileCard() {
+export function ProfileCard({ me }: { me: MeData | null }) {
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+
+  const pickPhoto = useCallback(async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) return;
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!res.canceled && res.assets[0]?.uri) {
+        setPhotoUri(res.assets[0].uri);
+      }
+    } catch {
+      // photo stays as before
+    }
+  }, []);
+
+  const premium = me ? me.tier === 'premium' || me.tier === 'owner' : false;
+  const name = me ? me.first_name || me.username || NA : NA;
+  const tierText = me ? (premium ? 'Premium' : 'Free') : NA;
+  const days = me ? String(me.days_left) : NA;
+
   return (
     <GlowCard radius={22} style={styles.card} contentStyle={styles.content}>
       <CardEarth />
       <View style={styles.avatarOuter}>
         <View style={styles.avatarInner}>
-          <Avatar size={72} />
+          <Avatar size={72} uri={photoUri} />
         </View>
-        <View style={styles.camBadge}>
+        <Pressable onPress={pickPhoto} style={styles.camBadge} accessibilityRole="button" accessibilityLabel="Choose profile photo">
           <MaterialCommunityIcons name="camera" size={14} color={C.white} />
-        </View>
+        </Pressable>
       </View>
 
       <View style={styles.info}>
         <View style={styles.nameRow}>
-          <Text style={styles.name}>Deizzen User</Text>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
           <MaterialCommunityIcons name="check-decagram" size={17} color="#3AAEFF" style={styles.verified} />
         </View>
 
@@ -54,13 +85,13 @@ export function ProfileCard() {
           style={styles.premium}
         >
           <MaterialCommunityIcons name="crown" size={13} color={C.gold} />
-          <Text style={styles.premiumText}>Premium</Text>
+          <Text style={styles.premiumText}>{tierText}</Text>
         </LinearGradient>
 
         <View style={styles.daysRow}>
           <MaterialCommunityIcons name="calendar-month-outline" size={16} color="#9DC6FF" />
           <Text style={styles.days}>
-            Days Left: <Text style={styles.daysBold}>24</Text>
+            Days Left: <Text style={styles.daysBold}>{days}</Text>
           </Text>
         </View>
       </View>
@@ -120,7 +151,7 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1, marginLeft: 12 },
   nameRow: { flexDirection: 'row', alignItems: 'center' },
-  name: { fontFamily: F.s, fontSize: 20, lineHeight: 27, color: C.white },
+  name: { fontFamily: F.s, fontSize: 20, lineHeight: 27, color: C.white, flexShrink: 1 },
   verified: { marginLeft: 5 },
   premium: {
     alignSelf: 'flex-start',
