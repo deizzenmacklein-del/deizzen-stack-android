@@ -15,9 +15,11 @@ import {
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GlowCard } from './GlowCard';
 import { LinearGradient } from 'expo-linear-gradient';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 export function Card({ children, style, contentStyle }: { children: React.ReactNode; style?: any; contentStyle?: any }) {
+  const theme = useTheme();
+  const k = makeK(theme);
   return (
     <GlowCard radius={20} style={[{ marginBottom: 12 }, style]} contentStyle={[{ padding: 14 }, contentStyle]}>
       {children}
@@ -26,6 +28,8 @@ export function Card({ children, style, contentStyle }: { children: React.ReactN
 }
 
 export function Title({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  const theme = useTheme();
+  const k = makeK(theme);
   return (
     <View style={k.titleRow}>
       <Text style={k.title}>{children}</Text>
@@ -47,13 +51,15 @@ export function Screen({
   onBack?: () => void;
   right?: React.ReactNode;
 }) {
+  const theme = useTheme();
+  const k = makeK(theme);
   return (
     <View style={k.screen}>
       {title ? (
         <View style={[k.head, { paddingTop: topInset + 6 }]}>
           {onBack ? (
             <Pressable onPress={onBack} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back" style={k.back}>
-              <MaterialCommunityIcons name="chevron-left" size={28} color={C.white} />
+              <MaterialCommunityIcons name="chevron-left" size={28} color={theme.white} />
             </Pressable>
           ) : null}
           <Text style={k.headTitle} numberOfLines={1}>
@@ -90,6 +96,8 @@ export function Row({
   onPress?: () => void;
   icon?: string;
 }) {
+  const theme = useTheme();
+  const k = makeK(theme);
   const inner = (
     <View style={k.row}>
       {icon ? <MaterialCommunityIcons name={icon as any} size={17} color="#5CB6FF" style={{ marginRight: 8 }} /> : null}
@@ -99,7 +107,7 @@ export function Row({
           {value}
         </Text>
       ) : null}
-      {onPress ? <MaterialCommunityIcons name="chevron-right" size={18} color={C.textMute} /> : null}
+      {onPress ? <MaterialCommunityIcons name="chevron-right" size={18} color={theme.textMute} /> : null}
     </View>
   );
   return onPress ? (
@@ -128,6 +136,8 @@ export function Btn({
   icon?: string;
   style?: any;
 }) {
+  const theme = useTheme();
+  const k = makeK(theme);
   const off = busy || disabled;
   const colors: Record<string, string> = {
     primary: '#1F6BFF',
@@ -141,7 +151,7 @@ export function Btn({
     danger: 'rgba(255,59,78,0.6)',
     small: 'rgba(110,190,255,0.5)',
   };
-  const textColor = kind === 'danger' ? C.red : C.white;
+  const textColor = kind === 'danger' ? theme.red : theme.white;
   return (
     <Pressable
       onPress={onPress}
@@ -157,7 +167,7 @@ export function Btn({
       ]}
     >
       {busy ? (
-        <ActivityIndicator size="small" color={C.white} />
+        <ActivityIndicator size="small" color={theme.white} />
       ) : icon ? (
         <MaterialCommunityIcons name={icon as any} size={kind === 'small' ? 15 : 18} color={textColor} style={{ marginRight: 6 }} />
       ) : null}
@@ -167,6 +177,8 @@ export function Btn({
 }
 
 export function BtnRow({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  const k = makeK(theme);
   return <View style={k.btnRow}>{children}</View>;
 }
 
@@ -218,6 +230,8 @@ export function Input({
   blurOnSubmit?: boolean;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 }) {
+  const theme = useTheme();
+  const k = makeK(theme);
   const [focused, setFocused] = React.useState(false);
   const [show, setShow] = React.useState(false);
   const isPassword = !!secure;
@@ -231,7 +245,7 @@ export function Input({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={C.textMute}
+          placeholderTextColor={theme.textMute}
           keyboardType={keyboardType || 'default'}
           secureTextEntry={isPassword && !show}
           multiline={multiline}
@@ -253,7 +267,7 @@ export function Input({
             hitSlop={8}
             style={k.eye}
           >
-            <MaterialCommunityIcons name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={C.textDim} />
+            <MaterialCommunityIcons name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={theme.textDim} />
           </Pressable>
         ) : null}
         </View>
@@ -263,6 +277,8 @@ export function Input({
 }
 
 export function Chips({ options, value, onChange }: { options: { key: string; label: string }[]; value: string; onChange: (k: string) => void }) {
+  const theme = useTheme();
+  const k = makeK(theme);
   return (
     <View style={k.chips}>
       {options.map((o) => (
@@ -274,7 +290,7 @@ export function Chips({ options, value, onChange }: { options: { key: string; la
           accessibilityLabel={o.label}
           accessibilityState={{ selected: value === o.key }}
         >
-          <Text style={[k.chipText, value === o.key && { color: C.white }]}>{o.label}</Text>
+          <Text style={[k.chipText, value === o.key && { color: theme.white }]}>{o.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -283,24 +299,31 @@ export function Chips({ options, value, onChange }: { options: { key: string; la
 
 export function ErrorLine({ message }: { message: string | null }) {
   if (!message) return null;
+  const theme = useTheme();
+  const k = makeK(theme);
   return <Text style={k.error}>{message}</Text>;
 }
 
 export function Notice({ message, tone = 'info' }: { message: string | null; tone?: 'info' | 'ok' | 'warn' }) {
   if (!message) return null;
-  const color = tone === 'ok' ? C.green : tone === 'warn' ? '#FFB454' : C.cyan;
+  const theme = useTheme();
+  const k = makeK(theme);
+  const color = tone === 'ok' ? theme.green : tone === 'warn' ? '#FFB454' : theme.cyan;
   return <Text style={[k.notice, { color }]}>{message}</Text>;
 }
 
 export function Busy() {
+  const theme = useTheme();
   return (
     <View style={{ paddingVertical: 24, alignItems: 'center' }}>
-      <ActivityIndicator color={C.cyan} />
+      <ActivityIndicator color={theme.cyan} />
     </View>
   );
 }
 
 export function Empty({ text }: { text: string }) {
+  const theme = useTheme();
+  const k = makeK(theme);
   return <Text style={k.empty}>{text}</Text>;
 }
 
@@ -311,16 +334,17 @@ export function confirm(title: string, message: string, onYes: () => void) {
   ]);
 }
 
-export const k = StyleSheet.create({
+export function makeK(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 16, paddingBottom: 130 },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 6 },
   back: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  headTitle: { fontFamily: F.s, fontSize: 20, color: C.white, flex: 1, marginLeft: 2 },
+  headTitle: { fontFamily: F.s, fontSize: 20, color: theme.white, flex: 1, marginLeft: 2 },
   headRight: { marginRight: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, marginTop: 4 },
-  title: { fontFamily: F.s, fontSize: 17, color: C.white },
+  title: { fontFamily: F.s, fontSize: 17, color: theme.white },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -328,8 +352,8 @@ export const k = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: 'rgba(120,170,255,0.22)',
   },
-  rowLabel: { fontFamily: F.r, fontSize: 13.5, color: C.textDim, flexShrink: 0, marginRight: 8 },
-  rowValue: { fontFamily: F.s, fontSize: 13.5, color: C.white, flex: 1, textAlign: 'right' },
+  rowLabel: { fontFamily: F.r, fontSize: 13.5, color: theme.textDim, flexShrink: 0, marginRight: 8 },
+  rowValue: { fontFamily: F.s, fontSize: 13.5, color: theme.white, flex: 1, textAlign: 'right' },
   mono: { fontFamily: F.r, fontSize: 12, color: '#D8ECFF' },
   btn: {
     minHeight: 46,
@@ -344,7 +368,7 @@ export const k = StyleSheet.create({
   btnSmall: { minHeight: 34, paddingHorizontal: 10, borderRadius: 10, marginTop: 0 },
   btnText: { fontFamily: F.s, fontSize: 14 },
   btnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  inputLabel: { fontFamily: F.m, fontSize: 12.5, color: C.textDim, marginBottom: 5 },
+  inputLabel: { fontFamily: F.m, fontSize: 12.5, color: theme.textDim, marginBottom: 5 },
   inputRowInner: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 12 },
   eye: { width: 42, height: 44, alignItems: 'center', justifyContent: 'center' },
   input: {
@@ -356,7 +380,7 @@ export const k = StyleSheet.create({
     paddingHorizontal: 12,
     fontFamily: F.r,
     fontSize: 14,
-    color: C.white,
+    color: theme.white,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 10 },
   chip: {
@@ -368,10 +392,11 @@ export const k = StyleSheet.create({
     backgroundColor: 'rgba(9,28,64,0.6)',
   },
   chipOn: { backgroundColor: '#1F6BFF', borderColor: '#A9E1FF' },
-  chipText: { fontFamily: F.m, fontSize: 12.5, color: C.textDim },
+  chipText: { fontFamily: F.m, fontSize: 12.5, color: theme.textDim },
   error: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: '#FFB454', marginTop: 8, marginBottom: 4 },
   notice: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, marginTop: 8, marginBottom: 4 },
-  empty: { fontFamily: F.r, fontSize: 13.5, color: C.textMute, textAlign: 'center', paddingVertical: 18 },
+  empty: { fontFamily: F.r, fontSize: 13.5, color: theme.textMute, textAlign: 'center', paddingVertical: 18 },
   bar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(120,170,255,0.2)', overflow: 'hidden', marginTop: 5 },
-  barFill: { height: 8, borderRadius: 4, backgroundColor: C.cyan },
-});
+  barFill: { height: 8, borderRadius: 4, backgroundColor: theme.cyan },
+  });
+}

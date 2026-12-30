@@ -6,7 +6,7 @@ import { describeAuthError } from '../auth/errors';
 import { AuthCard } from '../components/AuthCard';
 import { Avatar } from '../components/Avatar';
 import { ErrorText, Field, PrimaryButton, SecondaryButton } from '../components/Form';
-import { C, F } from '../theme';
+import { F } from '../theme';
 
 export function ProfileSetupScreen({
   photoUri,

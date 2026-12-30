@@ -3,7 +3,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { apiGet, apiPost, describeApiError } from '../api';
 import { Btn, Busy, Card, Empty, ErrorLine, Notice, Row, Screen, Title } from '../components/Kit';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 export type InfoTopic = 'how' | 'setup' | 'cant' | 'tips' | 'support' | 'terms';
 
@@ -76,6 +76,8 @@ const INFO: Record<InfoTopic, { title: string; body: string[] }> = {
 };
 
 export function InfoScreen({ topInset, topic, onBack, onAgree }: { topInset: number; topic: InfoTopic; onBack: () => void; onAgree?: () => void }) {
+  const theme = useTheme();
+  const st = makeStyles(theme);
   const info = INFO[topic];
   return (
     <Screen topInset={topInset} title={info.title} onBack={onBack}>
@@ -101,6 +103,8 @@ export function InfoScreen({ topInset, topic, onBack, onAgree }: { topInset: num
 }
 
 export function NotificationsScreen({ topInset, token, onBack }: { topInset: number; token: string; onBack: () => void }) {
+  const theme = useTheme();
+  const st = makeStyles(theme);
   const [notes, setNotes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -131,7 +135,7 @@ export function NotificationsScreen({ topInset, token, onBack }: { topInset: num
       {notes.map((n, i) => (
         <Card key={`${n.source}-${n.id}-${i}`} contentStyle={{ padding: 13 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-            <MaterialCommunityIcons name={n.seen ? 'bell-outline' : 'bell-ring'} size={16} color={n.seen ? C.textMute : C.cyan} />
+            <MaterialCommunityIcons name={n.seen ? 'bell-outline' : 'bell-ring'} size={16} color={n.seen ? theme.textMute : theme.cyan} />
             <Text style={st.noteKind}>{String(n.kind || 'notice').replace(/_/g, ' ')}</Text>
             <Text style={st.noteTime}>{String(n.created_at || '').slice(0, 16).replace('T', ' ')}</Text>
           </View>
@@ -142,9 +146,11 @@ export function NotificationsScreen({ topInset, token, onBack }: { topInset: num
   );
 }
 
-const st = StyleSheet.create({
-  para: { fontFamily: F.r, fontSize: 13.5, lineHeight: 21, color: C.textDim, marginBottom: 10 },
-  noteKind: { fontFamily: F.s, fontSize: 12.5, color: C.white, marginLeft: 6, flex: 1, textTransform: 'capitalize' },
-  noteTime: { fontFamily: F.r, fontSize: 11.5, color: C.textMute },
-  noteText: { fontFamily: F.r, fontSize: 13.5, lineHeight: 20, color: C.textDim },
-});
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
+  para: { fontFamily: F.r, fontSize: 13.5, lineHeight: 21, color: theme.textDim, marginBottom: 10 },
+  noteKind: { fontFamily: F.s, fontSize: 12.5, color: theme.white, marginLeft: 6, flex: 1, textTransform: 'capitalize' },
+  noteTime: { fontFamily: F.r, fontSize: 11.5, color: theme.textMute },
+  noteText: { fontFamily: F.r, fontSize: 13.5, lineHeight: 20, color: theme.textDim },
+  });
+}

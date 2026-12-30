@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { apiGet, apiPost, describeApiError } from '../api';
 import { useToast } from '../components/Toast';
 import { Btn, BtnRow, Busy, Card, Chips, confirm, Empty, ErrorLine, Input, Notice, Row, Screen, Title } from '../components/Kit';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -19,6 +19,8 @@ const TABS = [
 ];
 
 export function AdminScreen({ topInset, token, onBack, onOpenAccount }: { topInset: number; token: string; onBack: () => void; onOpenAccount?: (id: number) => void }) {
+  const theme = useTheme();
+  const st = makeStyles(theme);
   const { show } = useToast();
   const [tab, setTab] = useState('overview');
   const [data, setData] = useState<any>(null);
@@ -437,9 +439,11 @@ export function AdminScreen({ topInset, token, onBack, onOpenAccount }: { topIns
   );
 }
 
-const st = StyleSheet.create({
-  name: { fontFamily: F.s, fontSize: 13.5, color: C.white },
-  sub: { fontFamily: F.r, fontSize: 12, lineHeight: 17, color: C.textDim, marginTop: 2, marginBottom: 4 },
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
+  name: { fontFamily: F.s, fontSize: 13.5, color: theme.white },
+  sub: { fontFamily: F.r, fontSize: 12, lineHeight: 17, color: theme.textDim, marginTop: 2, marginBottom: 4 },
   mono: { fontFamily: F.r, fontSize: 12, lineHeight: 17, color: '#D8ECFF', backgroundColor: 'rgba(4,14,36,0.7)', padding: 8, borderRadius: 8, marginBottom: 4 },
   payItem: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(120,170,255,0.22)', paddingVertical: 10 },
-});
+  });
+}

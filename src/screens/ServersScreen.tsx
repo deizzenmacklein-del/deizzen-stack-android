@@ -3,8 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { apiGet, apiPost, describeApiError } from '../api';
 import { useToast } from '../components/Toast';
-import { Btn, BtnRow, Busy, Card, Chips, confirm, Empty, ErrorLine, Input, Notice, Row, Screen, Title, k } from '../components/Kit';
-import { C, F } from '../theme';
+import { Btn, BtnRow, Busy, Card, Chips, confirm, Empty, ErrorLine, Input, Notice, Row, Screen, Title, makeK } from '../components/Kit';
+import { useTheme, F } from '../theme';
 
 type ServersData = {
   health: { score_percent: number; checks_passed: number; checks_total: number; server_up: boolean; speed_mbps: number | null } | null;
@@ -28,6 +28,9 @@ type AdminServer = {
 };
 
 function Bar({ label, pct, detail }: { label: string; pct: number | null | undefined; detail?: string }) {
+  const theme = useTheme();
+  const k = makeK(theme);
+  const st = makeStyles(theme);
   const value = typeof pct === 'number' && Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
   return (
     <View style={{ marginBottom: 10 }}>
@@ -42,6 +45,8 @@ function Bar({ label, pct, detail }: { label: string; pct: number | null | undef
 }
 
 export function ServersScreen({ topInset, token }: { topInset: number; token: string }) {
+  const theme = useTheme();
+  const st = makeStyles(theme);
   const { show } = useToast();
   const [data, setData] = useState<ServersData | null>(null);
   const [admin, setAdmin] = useState<AdminServer | null>(null);
@@ -307,9 +312,11 @@ export function ServersScreen({ topInset, token }: { topInset: number; token: st
   );
 }
 
-const st = StyleSheet.create({
-  sub: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, color: C.textDim, marginBottom: 5 },
-  label: { fontFamily: F.m, fontSize: 12.5, color: C.textDim, marginBottom: 5 },
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
+  sub: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, color: theme.textDim, marginBottom: 5 },
+  label: { fontFamily: F.m, fontSize: 12.5, color: theme.textDim, marginBottom: 5 },
   mono: { fontFamily: F.r, fontSize: 12, lineHeight: 17, color: '#D8ECFF', backgroundColor: 'rgba(4,14,36,0.7)', padding: 8, borderRadius: 8, marginBottom: 6 },
-  barLabel: { fontFamily: F.r, fontSize: 12.5, color: C.textDim },
-});
+  barLabel: { fontFamily: F.r, fontSize: 12.5, color: theme.textDim },
+  });
+}

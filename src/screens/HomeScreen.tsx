@@ -72,6 +72,7 @@ export function HomeScreen({
   const [people, setPeople] = useState<Person[]>([]);
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [feedLoading, setFeedLoading] = useState(false);
+  const [feedError, setFeedError] = useState<string | null>(null);
 
   const loadSocial = useCallback(async () => {
     if (!token) return;
@@ -83,15 +84,18 @@ export function HomeScreen({
       ]);
       setPeople((pRes.people || []).slice(0, 12));
       setPosts((fRes.posts || []).slice(0, 8));
+      setFeedError(null);
     } catch (err) {
-      // Keep Home usable even if social data fails.
+      setFeedError(describeApiError(err));
     } finally {
       setFeedLoading(false);
     }
   }, [token]);
 
   useEffect(() => {
-    loadSocial();
+    let alive = true;
+    (async () => { if (alive) await loadSocial(); })();
+    return () => { alive = false; };
   }, [loadSocial, data]);
 
   return (
@@ -209,6 +213,7 @@ export function HomeScreen({
             <Text style={[styles.sectionLink, { color: theme.electric }]}>Open chat</Text>
           </Pressable>
         </View>
+        {feedError ? <ErrorLine message={feedError} /> : null}
         {feedLoading ? <Text style={[styles.planNote, { color: theme.textDim }]}>Loading feed…</Text> : null}
         {posts.length === 0 && !feedLoading ? (
           <Card contentStyle={{ padding: 14 }}>

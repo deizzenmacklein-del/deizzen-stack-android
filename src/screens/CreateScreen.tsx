@@ -6,7 +6,7 @@ import { apiPost, describeApiError, PlanState } from '../api';
 import { useToast } from '../components/Toast';
 import { Btn, BtnRow, Card, Chips, ErrorLine, Input, Notice, Row, Screen, Title } from '../components/Kit';
 import type { AccountDetail } from './AccountsScreen';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 const PROTOCOLS = [
   { key: 'ssh', label: 'SSH' },
@@ -30,6 +30,8 @@ export function CreateScreen({
   onCreated: () => void;
   onOpenProfile: () => void;
 }) {
+  const theme = useTheme();
+  const k = makeCreateStyles(theme);
   const { show } = useToast();
   const [protocol, setProtocol] = useState(initialProtocol || 'ssh');
   const [username, setUsername] = useState('');
@@ -237,10 +239,12 @@ export function CreateScreen({
   );
 }
 
-const k = StyleSheet.create({
-  label: { fontFamily: F.m, fontSize: 12.5, color: C.textDim, marginBottom: 5 },
-  sub: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, color: C.textDim, marginBottom: 4 },
+function makeCreateStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
+  label: { fontFamily: F.m, fontSize: 12.5, color: theme.textDim, marginBottom: 5 },
+  sub: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, color: theme.textDim, marginBottom: 4 },
   warn: { fontFamily: F.m, fontSize: 13, lineHeight: 19, color: '#FFB454' },
   mono: { fontFamily: F.r, fontSize: 12, lineHeight: 17, color: '#D8ECFF', backgroundColor: 'rgba(4,14,36,0.7)', padding: 8, borderRadius: 8 },
   qrWrap: { alignItems: 'center', marginTop: 12, backgroundColor: '#FFFFFF', padding: 12, borderRadius: 16, alignSelf: 'center' },
-});
+  });
+}
