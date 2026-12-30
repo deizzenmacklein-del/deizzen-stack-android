@@ -2,7 +2,7 @@
 // It changes the generated android/gradle.properties at prebuild time, so the
 // android folder stays generated (not committed).
 
-const { withGradleProperties } = require('expo/config-plugins');
+const { withGradleProperties, withAndroidManifest } = require('expo/config-plugins');
 
 // DEIZZEN_ABIS is set in eas.json per build profile. Default: arm64-v8a, the
 // CPU type of almost all Android phones. The emulator profile uses x86_64 so
@@ -23,7 +23,7 @@ const SETTINGS = {
 };
 
 module.exports = function withAndroidBuild(config) {
-  return withGradleProperties(config, (cfg) => {
+  config = withGradleProperties(config, (cfg) => {
     for (const [key, value] of Object.entries(SETTINGS)) {
       const prop = { type: 'property', key, value };
       const index = cfg.modResults.findIndex((item) => item.type === 'property' && item.key === key);
@@ -35,4 +35,14 @@ module.exports = function withAndroidBuild(config) {
     }
     return cfg;
   });
+  // Test builds that point at a local http backend need cleartext HTTP.
+  // Release builds use https and are not changed.
+  if ((process.env.EXPO_PUBLIC_API_BASE || '').startsWith('http://')) {
+    config = withAndroidManifest(config, (cfg) => {
+      const app = cfg.modResults.manifest.application && cfg.modResults.manifest.application[0];
+      if (app) app.$['android:usesCleartextTraffic'] = 'true';
+      return cfg;
+    });
+  }
+  return config;
 };
