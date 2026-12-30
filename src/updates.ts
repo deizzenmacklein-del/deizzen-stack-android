@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import * as Application from 'expo-application';
 import * as Updates from 'expo-updates';
 
 export const REPO_OWNER = 'deizzenmacklein-del';
@@ -10,6 +11,8 @@ export const MANIFEST_URL = `https://raw.githubusercontent.com/${REPO_OWNER}/${R
 export const RELEASES_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
 
 export const APP_VERSION: string = Constants.expoConfig?.version || '1.0.0';
+// Android versionCode of the installed APK (the Release build number).
+export const BUILD_NUMBER: string = Application.nativeBuildVersion || '0';
 export const RUNTIME_VERSION: string =
   Updates.runtimeVersion || String(Constants.expoConfig?.runtimeVersion || '1.0.0');
 export const CHANNEL: string = Updates.channel || 'preview';

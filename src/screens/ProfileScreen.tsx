@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -6,42 +6,15 @@ import { GlowCard } from '../components/GlowCard';
 import { Avatar } from '../components/Avatar';
 import {
   APP_VERSION,
+  BUILD_NUMBER,
   CHANNEL,
   RELEASES_URL,
   RUNTIME_VERSION,
   UPDATE_LABEL,
-  checkForUpdates,
-  UpdateOutcome,
 } from '../updates';
+import { outcomeText, useUpdateCheck } from '../updateCheck';
 import { C, F } from '../theme';
 import type { MeData } from '../auth/types';
-
-type Status =
-  | { state: 'idle' }
-  | { state: 'checking' }
-  | { state: 'downloading' }
-  | { state: 'done'; outcome: UpdateOutcome };
-
-function outcomeText(outcome: UpdateOutcome): { text: string; tone: 'ok' | 'warn' | 'info' } {
-  switch (outcome.kind) {
-    case 'up-to-date':
-      return { text: `You have the latest update. Version ${outcome.version}.`, tone: 'ok' };
-    case 'updated':
-      return { text: 'Update installed. The app is restarting…', tone: 'ok' };
-    case 'incompatible':
-      return {
-        text: `The newest update needs a newer APK (native runtime ${outcome.requiredRuntime}). Your APK has runtime ${outcome.currentRuntime}. Install the new APK from GitHub Releases.`,
-        tone: 'warn',
-      };
-    case 'unavailable':
-      return {
-        text: 'Updates work only in the installed APK. This is a development or Expo Go session.',
-        tone: 'info',
-      };
-    case 'error':
-      return { text: `Could not check for updates. Check your connection and try again. (${outcome.message})`, tone: 'warn' };
-  }
-}
 
 const TONE_COLOR = { ok: C.green, warn: '#FFB454', info: C.textDim } as const;
 
@@ -58,17 +31,7 @@ export function ProfileScreen({
   onSignOut: () => void;
   onConnectTelegram: () => void;
 }) {
-  const [status, setStatus] = useState<Status>({ state: 'idle' });
-  const busy = status.state === 'checking' || status.state === 'downloading';
-
-  const onCheck = useCallback(async () => {
-    if (busy) return;
-    setStatus({ state: 'checking' });
-    const outcome = await checkForUpdates((stage) => {
-      setStatus({ state: stage === 'downloading' ? 'downloading' : 'checking' });
-    });
-    setStatus({ state: 'done', outcome });
-  }, [busy]);
+  const { status, busy, onCheck } = useUpdateCheck();
 
   const outcome = status.state === 'done' ? status.outcome : null;
   const text = outcome ? outcomeText(outcome) : null;
@@ -132,6 +95,10 @@ export function ProfileScreen({
         <View style={styles.row}>
           <Text style={styles.rowLabel}>Version</Text>
           <Text style={styles.rowValue}>{APP_VERSION}</Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.rowLabel}>Build</Text>
+          <Text style={styles.rowValue}>{BUILD_NUMBER}</Text>
         </View>
         <View style={styles.row}>
           <Text style={styles.rowLabel}>Update ID</Text>

@@ -59,6 +59,8 @@ The workflows read the token as `${{ secrets.EXPO_TOKEN }}`. No token, key or pa
 ### 1. `Build APK` (`.github/workflows/build-apk.yml`)
 
 - Runs on a push to `preview` that changes native files (`app.json`, `eas.json`, `package.json`, `package-lock.json`, `assets/**`, `plugins/**`) or manually from **Actions > Build APK > Run workflow**.
+- **Publish a new Release APK on demand:** start **Actions > Build APK > Run workflow** on branch `preview` (profile `preview`) after the latest commit. The new APK embeds the current JS code, so it works on first open with no update.
+- The app shows Version, Build (the Android `versionCode`) and Update ID on the Sign up / Log in screen and in Profile. Bump `expo.version` and `android.versionCode` in `app.json` for each new Release; bump `runtimeVersion` when native code changes.
 - Builds one installable APK with Expo Build (EAS Build, profile `preview`, `buildType: apk`, internal distribution, channel `preview`).
 - Downloads the APK, checks its signature, and attaches it to a GitHub Release tagged `apk-r<runtimeVersion>-<run number>`.
 - First run links the Expo project automatically (`eas init`, `eas update:configure`) and commits `projectId` / `updates.url` back to `app.json` (not a secret).

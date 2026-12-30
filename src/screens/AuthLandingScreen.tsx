@@ -1,10 +1,14 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GlowCard } from '../components/GlowCard';
 import { CloudStackLogo } from '../components/Logo';
 import { PrimaryButton, SecondaryButton, TextLink } from '../components/Form';
-import { APP_VERSION, UPDATE_LABEL } from '../updates';
+import { APP_VERSION, BUILD_NUMBER, UPDATE_LABEL } from '../updates';
+import { outcomeText, useUpdateCheck } from '../updateCheck';
 import { C, F } from '../theme';
+
+const TONE_COLOR = { ok: C.green, warn: '#FFB454', info: C.textDim } as const;
 
 export function AuthLandingScreen({
   onSignUp,
@@ -13,8 +17,16 @@ export function AuthLandingScreen({
   onSignUp: () => void;
   onLogIn: () => void;
 }) {
+  const { status, busy, onCheck } = useUpdateCheck();
+  const outcome = status.state === 'done' ? status.outcome : null;
+  const text = outcome ? outcomeText(outcome) : null;
+
   return (
-    <View style={styles.screen}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.screen}
+      showsVerticalScrollIndicator={false}
+    >
       <GlowCard radius={26} style={styles.card} contentStyle={styles.cardContent}>
         <CloudStackLogo width={96} height={64} />
         <Text style={styles.title}>Deizzen Stack</Text>
@@ -26,22 +38,67 @@ export function AuthLandingScreen({
           <SecondaryButton label="Log in" onPress={onLogIn} accessibilityLabel="Log in" />
         </View>
         <Text style={styles.hint}>Log in on any phone with the same username and password.</Text>
-        <TextLink label="Already use our Telegram bot? Log in, then connect it in Profile." onPress={onLogIn} accessibilityLabel="Open log in" />
-        <Text style={styles.version}>
-          Version {APP_VERSION} · Update {UPDATE_LABEL}
-        </Text>
+        <TextLink
+          label="Already use our Telegram bot? Log in, then connect it in Profile."
+          onPress={onLogIn}
+          accessibilityLabel="Open log in"
+        />
+        <View style={styles.versionBox}>
+          <Text style={styles.version}>
+            Version {APP_VERSION} · Build {BUILD_NUMBER}
+          </Text>
+          <Text style={styles.version}>Update ID {UPDATE_LABEL}</Text>
+        </View>
+        <Pressable
+          onPress={onCheck}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel="Check for updates"
+          style={[styles.updateBtn, busy && styles.off]}
+        >
+          {busy ? (
+            <ActivityIndicator color={C.cyan} size="small" />
+          ) : (
+            <MaterialCommunityIcons name="cloud-refresh" size={16} color={C.cyan} />
+          )}
+          <Text style={styles.updateText}>
+            {status.state === 'checking'
+              ? 'Checking for updates…'
+              : status.state === 'downloading'
+                ? 'Downloading update…'
+                : 'Check for updates'}
+          </Text>
+        </Pressable>
+        {text ? <Text style={[styles.status, { color: TONE_COLOR[text.tone] }]}>{text.text}</Text> : null}
       </GlowCard>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: 'center', paddingHorizontal: 16 },
+  scroll: { flex: 1 },
+  screen: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   card: { width: '100%' },
   cardContent: { alignItems: 'center', padding: 24 },
   title: { fontFamily: F.s, fontSize: 23, color: C.white, marginTop: 10 },
   sub: { fontFamily: F.r, fontSize: 13.5, lineHeight: 20, color: C.textDim, textAlign: 'center', marginTop: 8 },
   buttons: { alignSelf: 'stretch', marginTop: 6 },
   hint: { fontFamily: F.r, fontSize: 12.5, color: C.textMute, textAlign: 'center', marginTop: 14 },
-  version: { fontFamily: F.r, fontSize: 11.5, color: C.textMute, marginTop: 18 },
+  versionBox: { alignItems: 'center', marginTop: 16 },
+  version: { fontFamily: F.r, fontSize: 11.5, color: C.textMute },
+  updateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'stretch',
+    height: 40,
+    borderRadius: 12,
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(80,170,255,0.6)',
+    backgroundColor: 'rgba(31,107,255,0.18)',
+  },
+  updateText: { fontFamily: F.m, fontSize: 13, color: C.cyan, marginLeft: 6 },
+  status: { fontFamily: F.r, fontSize: 12, lineHeight: 17, textAlign: 'center', marginTop: 10 },
+  off: { opacity: 0.65 },
 });

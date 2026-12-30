@@ -194,6 +194,7 @@ jobs:
             Installable Android APK for **Deizzen Stack**.
 
             - App version: `${{ env.VERSION }}`
+            - Build number: `${{ github.run_number }}`
             - Native runtime: `${{ env.RUNTIME }}`
             - Update channel: `preview`
             - Commit: `${{ github.sha }}`
