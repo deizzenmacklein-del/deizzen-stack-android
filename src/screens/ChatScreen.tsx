@@ -204,8 +204,11 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
     } catch (err) { setError(describeApiError(err)); }
   };
 
+  // Keep composer above the bottom bar; KeyboardAvoidingView handles the keyboard.
   const bottomPad = Math.max(insets.bottom, 8) + 78;
   const chatTheme = THEMES[(activeConv?.theme || 'default')] || THEMES.default;
+  const kbBehavior = Platform.OS === 'ios' ? 'padding' : 'height';
+  const kbOffset = Platform.OS === 'ios' ? topInset + 8 : 0;
 
   return (
     <View style={[styles.wrap, { paddingTop: topInset + 8 }]}>
@@ -282,7 +285,7 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
               </View>
             ))}
           </ScrollView>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 44 : 0}>
+          <KeyboardAvoidingView behavior={kbBehavior} keyboardVerticalOffset={kbOffset}>
             <View style={[styles.inputRow, { paddingBottom: bottomPad }]}>
               <TextInput style={styles.input} value={dmText} onChangeText={setDmText} placeholder="Write a message…" placeholderTextColor="#7C90B5" multiline maxLength={4000} editable={!sendingDm} />
               <Pressable style={[styles.sendBtn, (!dmText.trim() || sendingDm) && styles.sendOff]} onPress={sendDm} disabled={!dmText.trim() || sendingDm} accessibilityRole="button" accessibilityLabel="Send message">
@@ -305,7 +308,7 @@ export function ChatScreen({ topInset, token, onReadChange }: { topInset: number
               </Pressable>
             ))}
           </ScrollView>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 44 : 0}>
+          <KeyboardAvoidingView behavior={kbBehavior} keyboardVerticalOffset={kbOffset}>
             <View style={[styles.inputRow, { paddingBottom: bottomPad }]}>
               <TextInput style={styles.input} value={roomText} onChangeText={setRoomText} placeholder="Write to community room…" placeholderTextColor="#7C90B5" multiline maxLength={1000} editable={!sendingRoom} />
               <Pressable style={[styles.sendBtn, (!roomText.trim() || sendingRoom) && styles.sendOff]} onPress={sendRoom} disabled={!roomText.trim() || sendingRoom} accessibilityRole="button" accessibilityLabel="Send room message">

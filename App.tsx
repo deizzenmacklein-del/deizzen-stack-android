@@ -316,6 +316,7 @@ function Root() {
     screen = (
       <HomeScreen
         topInset={topInset}
+        token={token}
         data={data}
         photoUri={photoUri}
         onPickPhoto={onPickPhoto}
