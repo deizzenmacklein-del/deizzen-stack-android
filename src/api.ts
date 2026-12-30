@@ -256,3 +256,93 @@ export function fetchCommunityComments(token: string, postId: number): Promise<{
 export function createCommunityComment(token: string, postId: number, text: string): Promise<{ ok: boolean; id: number }> {
   return apiPost<{ ok: boolean; id: number }>(`/app/community/posts/${postId}/comments`, { text }, token);
 }
+
+// People / presence
+export type Person = {
+  id: number;
+  username: string;
+  display_name: string;
+  bio: string;
+  avatar_url: string;
+  online: boolean;
+  last_seen: string | null;
+  show_online: boolean;
+  is_me: boolean;
+  post_count?: number;
+};
+
+export function fetchPeople(token: string, q = '', offset = 0): Promise<{ people: Person[]; online_now: Person[]; recent: Person[]; total: number; has_more: boolean }> {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (offset) params.set('offset', String(offset));
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return apiGet(`/app/people${qs}`, token);
+}
+
+export function fetchPublicProfile(token: string, id: number): Promise<{ profile: Person }> {
+  return apiGet(`/app/users/${id}/profile`, token);
+}
+
+export function updateCommunityProfile(token: string, body: Record<string, unknown>): Promise<{ ok: boolean }> {
+  return apiPost('/app/profile/community', body, token);
+}
+
+// Direct messages
+export type DmConversation = {
+  id: number;
+  kind: string;
+  title: string;
+  updated_at: string;
+  other_user: { id: number | null; username: string; display_name: string; online: boolean; last_seen: string | null } | null;
+  last_message: { id: number; text: string; sender_id: number; created_at: string; mine: boolean } | null;
+  unread: number;
+  muted: boolean;
+  pinned: boolean;
+  archived: boolean;
+  wallpaper: string;
+  theme: string;
+};
+
+export type DmMessage = {
+  id: number;
+  conversation_id: number;
+  sender_id: number;
+  text: string;
+  kind: string;
+  created_at: string;
+  deleted: boolean;
+  edited: boolean;
+  mine: boolean;
+  reply_to_id: number | null;
+  reactions: Record<string, number[]>;
+  delivery_status: string;
+};
+
+export function fetchConversations(token: string): Promise<{ conversations: DmConversation[] }> {
+  return apiGet('/app/conversations', token);
+}
+
+export function startConversation(token: string, userId: number): Promise<{ ok: boolean; conversation_id: number }> {
+  return apiPost('/app/conversations', { user_id: userId }, token);
+}
+
+export function fetchDmMessages(token: string, convId: number, after?: number): Promise<{ messages: DmMessage[]; latest_id: number }> {
+  const q = after ? `?after=${after}` : '';
+  return apiGet(`/app/conversations/${convId}/messages${q}`, token);
+}
+
+export function sendDmMessage(token: string, convId: number, text: string, replyToId?: number): Promise<{ ok: boolean; message: DmMessage }> {
+  return apiPost(`/app/conversations/${convId}/messages`, { text, reply_to_id: replyToId ?? null }, token);
+}
+
+export function markDmRead(token: string, convId: number, lastId?: number): Promise<{ ok: boolean; last_read_id: number }> {
+  return apiPost(`/app/conversations/${convId}/read`, { last_id: lastId ?? null }, token);
+}
+
+export function updateConversationPrefs(token: string, convId: number, body: Record<string, unknown>): Promise<{ ok: boolean }> {
+  return apiPost(`/app/conversations/${convId}/prefs`, body, token);
+}
+
+export function deleteDmMessage(token: string, msgId: number): Promise<{ ok: boolean }> {
+  return apiPost(`/app/dm/${msgId}/delete`, {}, token);
+}

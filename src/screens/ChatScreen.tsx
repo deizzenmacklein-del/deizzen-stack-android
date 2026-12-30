@@ -4,300 +4,355 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn, ErrorLine, confirm } from '../components/Kit';
 import { useToast } from '../components/Toast';
-import { apiGet, apiPost, describeApiError } from '../api';
+import { apiGet, apiPost, describeApiError, fetchConversations, fetchDmMessages, fetchPeople, markDmRead, sendDmMessage, startConversation, updateConversationPrefs, type DmConversation, type DmMessage, type Person } from '../api';
 import { C, F } from '../theme';
 
-type ChatMessage = {
-  id: number;
-  sender_id: number | null;
-  sender_name: string;
-  text: string;
-  deleted: boolean;
-  mine: boolean;
-  can_delete: boolean;
-  created_at: string;
-};
-
-type ChatData = {
-  room: string;
-  room_name: string;
-  messages: ChatMessage[];
-  latest_id: number;
-  unread: number;
-  can_moderate: boolean;
-  me: { id: number | null; name: string };
-};
+type ChatMessage = { id: number; sender_id: number | null; sender_name: string; text: string; deleted: boolean; mine: boolean; can_delete: boolean; created_at: string };
+type ChatData = { messages: ChatMessage[]; latest_id: number; can_moderate: boolean; me: { id: number | null; name: string } };
 
 function clock(ts: string): string {
   const t = String(ts || '');
   const d = t.slice(0, 10);
   const time = t.slice(11, 16);
   const today = new Date().toISOString().slice(0, 10);
+  if (!d) return '';
   return d === today ? time : `${d.slice(5)} ${time}`;
 }
 
-export function ChatScreen({
-  topInset,
-  token,
-  onReadChange,
-}: {
-  topInset: number;
-  token: string;
-  onReadChange?: () => void;
-}) {
+const THEMES: Record<string, { bg: string; mine: string; theirs: string; border: string }> = {
+  default: { bg: 'transparent', mine: '#1F5FE0', theirs: 'rgba(17,34,74,0.92)', border: 'rgba(74,150,255,0.35)' },
+  midnight: { bg: '#050B18', mine: '#1E3A8A', theirs: '#0F1F3A', border: '#1E3A5F' },
+  ocean: { bg: '#041826', mine: '#0F766E', theirs: '#0B2A3A', border: '#155E75' },
+  sunset: { bg: '#1A1020', mine: '#BE185D', theirs: '#2A1830', border: '#7C2D5A' },
+};
+
+export function ChatScreen({ topInset, token, onReadChange }: { topInset: number; token: string; onReadChange?: () => void }) {
   const insets = useSafeAreaInsets();
   const { show } = useToast();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [latestId, setLatestId] = useState(0);
-  const [canModerate, setCanModerate] = useState(false);
-  const [meId, setMeId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [sending, setSending] = useState(false);
+  const [mode, setMode] = useState<'chats' | 'people' | 'room' | 'dm'>('chats');
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [text, setText] = useState('');
-  const scrollRef = useRef<any>(null);
-  const latestRef = useRef(0);
+  // people
+  const [people, setPeople] = useState<Person[]>([]);
+  const [query, setQuery] = useState('');
+  // conversations
+  const [convs, setConvs] = useState<DmConversation[]>([]);
+  // active dm
+  const [activeConv, setActiveConv] = useState<DmConversation | null>(null);
+  const [dmMessages, setDmMessages] = useState<DmMessage[]>([]);
+  const [dmLatest, setDmLatest] = useState(0);
+  const [dmText, setDmText] = useState('');
+  const [sendingDm, setSendingDm] = useState(false);
+  const dmScroll = useRef<any>(null);
+  const dmLatestRef = useRef(0);
+  // room chat
+  const [roomMessages, setRoomMessages] = useState<ChatMessage[]>([]);
+  const [roomLatest, setRoomLatest] = useState(0);
+  const [roomText, setRoomText] = useState('');
+  const [canModerate, setCanModerate] = useState(false);
+  const [sendingRoom, setSendingRoom] = useState(false);
+  const roomScroll = useRef<any>(null);
+  const roomLatestRef = useRef(0);
 
-  const markRead = useCallback(
-    async (last: number) => {
-      if (!last) return;
-      try {
-        await apiPost('/app/chat/read', { last_id: last }, token);
-        onReadChange?.();
-      } catch {
-        // reading marks are not critical
-      }
-    },
-    [token, onReadChange],
-  );
+  const loadPeople = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetchPeople(token, query.trim(), 0);
+      setPeople(res.people || []);
+      setError(null);
+    } catch (err) { setError(describeApiError(err)); }
+    finally { setLoading(false); }
+  }, [token, query]);
 
-  const loadAll = useCallback(async () => {
+  const loadConvs = useCallback(async () => {
+    try {
+      const res = await fetchConversations(token);
+      setConvs(res.conversations || []);
+      setError(null);
+    } catch (err) { setError(describeApiError(err)); }
+  }, [token]);
+
+  const loadRoom = useCallback(async () => {
     try {
       const res = await apiGet<ChatData>('/app/chat', token);
-      setMessages(res.messages || []);
-      setLatestId(res.latest_id || 0);
-      latestRef.current = res.latest_id || 0;
+      setRoomMessages(res.messages || []);
+      setRoomLatest(res.latest_id || 0);
+      roomLatestRef.current = res.latest_id || 0;
       setCanModerate(!!res.can_moderate);
-      setMeId(res.me?.id ?? null);
       setError(null);
-      if (res.latest_id) markRead(res.latest_id);
-    } catch (err) {
-      setError(describeApiError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [token, markRead]);
+      if (res.latest_id) { try { await apiPost('/app/chat/read', { last_id: res.latest_id }, token); onReadChange?.(); } catch {} }
+    } catch (err) { setError(describeApiError(err)); }
+  }, [token, onReadChange]);
 
-  useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+  const loadDm = useCallback(async (conv: DmConversation) => {
+    try {
+      const res = await fetchDmMessages(token, conv.id);
+      setDmMessages(res.messages || []);
+      setDmLatest(res.latest_id || 0);
+      dmLatestRef.current = res.latest_id || 0;
+      setError(null);
+      if (res.latest_id) { try { await markDmRead(token, conv.id, res.latest_id); onReadChange?.(); } catch {} }
+    } catch (err) { setError(describeApiError(err)); }
+  }, [token, onReadChange]);
 
-  // Poll for new messages while this screen is open.
+  useEffect(() => { loadConvs(); }, [loadConvs]);
+  useEffect(() => { if (mode === 'people') loadPeople(); }, [mode, loadPeople]);
+  useEffect(() => { if (mode === 'room') loadRoom(); }, [mode, loadRoom]);
+
+  // Poll conversations/active dm/room for live-ish updates.
   useEffect(() => {
-    const timer = setInterval(async () => {
+    const t = setInterval(async () => {
       try {
-        const after = latestRef.current;
-        const res = await apiGet<ChatData>(`/app/chat?after=${after}`, token);
-        const fresh = res.messages || [];
-        if (fresh.length) {
-          setMessages((prev) => {
-            const known = new Set(prev.map((m) => m.id));
-            return [...prev, ...fresh.filter((m) => !known.has(m.id))].slice(-200);
-          });
-          latestRef.current = res.latest_id || after;
-          setLatestId(res.latest_id || after);
-          markRead(res.latest_id || after);
+        if (mode === 'chats') await loadConvs();
+        if (mode === 'people') await loadPeople();
+        if (mode === 'room') {
+          const after = roomLatestRef.current;
+          const res = await apiGet<ChatData>(`/app/chat?after=${after}`, token);
+          const fresh = res.messages || [];
+          if (fresh.length) {
+            setRoomMessages((prev) => { const known = new Set(prev.map((m) => m.id)); return [...prev, ...fresh.filter((m) => !known.has(m.id))].slice(-200); });
+            roomLatestRef.current = res.latest_id || after;
+            setRoomLatest(res.latest_id || after);
+            try { await apiPost('/app/chat/read', { last_id: res.latest_id || after }, token); onReadChange?.(); } catch {}
+          }
         }
-      } catch {
-        // silent poll failure; the user can tap Refresh
-      }
+        if (mode === 'dm' && activeConv) {
+          const after = dmLatestRef.current;
+          const res = await fetchDmMessages(token, activeConv.id, after);
+          const fresh = res.messages || [];
+          if (fresh.length) {
+            setDmMessages((prev) => { const known = new Set(prev.map((m) => m.id)); return [...prev, ...fresh.filter((m) => !known.has(m.id))].slice(-300); });
+            dmLatestRef.current = res.latest_id || after;
+            setDmLatest(res.latest_id || after);
+            try { await markDmRead(token, activeConv.id, res.latest_id || after); onReadChange?.(); } catch {}
+          }
+        }
+      } catch {}
     }, 4000);
-    return () => clearInterval(timer);
-  }, [token, markRead]);
+    return () => clearInterval(t);
+  }, [mode, activeConv, token, loadConvs, loadPeople, onReadChange]);
 
-  const send = async () => {
-    const clean = text.trim();
-    if (!clean || sending) return;
-    setSending(true);
-    setError(null);
+  const openPerson = async (p: Person) => {
+    try {
+      const res = await startConversation(token, p.id);
+      const convsRes = await fetchConversations(token);
+      const list = convsRes.conversations || [];
+      setConvs(list);
+      const found = list.find((c) => c.id === res.conversation_id) || null;
+      if (found) { setActiveConv(found); setMode('dm'); await loadDm(found); }
+      else { await loadConvs(); setMode('chats'); }
+    } catch (err) { setError(describeApiError(err)); }
+  };
+
+  const openConv = async (c: DmConversation) => {
+    setActiveConv(c);
+    setMode('dm');
+    await loadDm(c);
+  };
+
+  const sendDm = async () => {
+    const clean = dmText.trim();
+    if (!clean || !activeConv || sendingDm) return;
+    setSendingDm(true);
+    try {
+      const res = await sendDmMessage(token, activeConv.id, clean);
+      if (res.message) {
+        setDmMessages((prev) => prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]);
+        dmLatestRef.current = Math.max(dmLatestRef.current, res.message.id);
+      }
+      setDmText('');
+      loadConvs();
+    } catch (err) { setError(describeApiError(err)); }
+    finally { setSendingDm(false); }
+  };
+
+  const sendRoom = async () => {
+    const clean = roomText.trim();
+    if (!clean || sendingRoom) return;
+    setSendingRoom(true);
     try {
       const res = await apiPost<{ ok: boolean; message: ChatMessage }>('/app/chat', { text: clean }, token);
       if (res.message) {
-        setMessages((prev) => (prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message].slice(-200)));
-        latestRef.current = Math.max(latestRef.current, res.message.id);
-        setLatestId((v) => Math.max(v, res.message.id));
+        setRoomMessages((prev) => (prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message].slice(-200)));
+        roomLatestRef.current = Math.max(roomLatestRef.current, res.message.id);
       }
-      setText('');
-    } catch (err) {
-      setError(describeApiError(err));
-    } finally {
-      setSending(false);
-    }
+      setRoomText('');
+    } catch (err) { setError(describeApiError(err)); }
+    finally { setSendingRoom(false); }
   };
 
-  const remove = (m: ChatMessage) => {
+  const removeRoom = (m: ChatMessage) => {
     if (!m.can_delete) return;
     confirm('Remove this message?', 'Everyone will see "Message removed" instead of the text.', async () => {
       try {
         await apiPost(`/app/chat/${m.id}/delete`, {}, token);
-        setMessages((prev) =>
-          prev.map((x) => (x.id === m.id ? { ...x, deleted: true, text: 'Message removed', can_delete: false } : x)),
-        );
+        setRoomMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, deleted: true, text: 'Message removed', can_delete: false } : x)));
         show('Message removed');
-      } catch (err) {
-        setError(describeApiError(err));
-      }
+      } catch (err) { setError(describeApiError(err)); }
     });
   };
 
+  const setTheme = async (theme: string) => {
+    if (!activeConv) return;
+    try {
+      await updateConversationPrefs(token, activeConv.id, { theme });
+      setActiveConv({ ...activeConv, theme });
+      setConvs((prev) => prev.map((c) => c.id === activeConv.id ? { ...c, theme } : c));
+      show('Chat theme saved');
+    } catch (err) { setError(describeApiError(err)); }
+  };
+
   const bottomPad = Math.max(insets.bottom, 8) + 78;
+  const theme = THEMES[(activeConv?.theme || 'default')] || THEMES.default;
 
   return (
     <View style={[styles.wrap, { paddingTop: topInset + 8 }]}>
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Members Chat</Text>
-          <Text style={styles.sub}>
-            {canModerate ? 'Admin: tap any message to remove it.' : 'Everyone can see this chat. Tap your message to remove it.'}
-          </Text>
+          <Text style={styles.title}>Messages</Text>
+          <Text style={styles.sub}>{mode === 'dm' && activeConv ? (activeConv.other_user?.display_name || 'Conversation') : 'Chats, people, and community room.'}</Text>
         </View>
-        <Btn kind="small" label="Refresh" icon="refresh" onPress={() => loadAll()} />
+        {mode === 'dm' ? <Btn kind="small" label="Back" icon="arrow-left" onPress={() => { setMode('chats'); setActiveConv(null); loadConvs(); }} /> : <Btn kind="small" label="Refresh" icon="refresh" onPress={() => { if (mode === 'people') loadPeople(); else if (mode === 'room') loadRoom(); else loadConvs(); }} />}
       </View>
-      {error ? (
-        <View style={{ paddingHorizontal: 16 }}>
-          <ErrorLine message={error} />
+
+      {mode !== 'dm' ? (
+        <View style={styles.tabs}>
+          {(['chats', 'people', 'room'] as const).map((k) => (
+            <Pressable key={k} onPress={() => setMode(k)} style={[styles.tab, mode === k && styles.tabOn]}>
+              <Text style={[styles.tabText, mode === k && styles.tabTextOn]}>{k === 'chats' ? 'Chats' : k === 'people' ? 'People' : 'Room'}</Text>
+            </Pressable>
+          ))}
         </View>
       ) : null}
-      <ScrollView
-        ref={scrollRef}
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.list}
-        onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
-        keyboardShouldPersistTaps="handled"
-      >
-        {loading ? (
-          <Text style={styles.empty}>Loading chat…</Text>
-        ) : messages.length === 0 ? (
-          <Text style={styles.empty}>No messages yet. Say hello to the members.</Text>
-        ) : (
-          messages.map((m) => {
-            const mine = m.mine || (meId !== null && m.sender_id === meId);
-            return (
-              <Pressable
-                key={m.id}
-                onPress={() => remove(m)}
-                disabled={!m.can_delete}
-                style={[styles.bubble, mine ? styles.mine : styles.theirs, m.deleted && styles.deletedBubble]}
-                accessibilityRole="button"
-                accessibilityLabel={m.can_delete ? `Remove message from ${m.sender_name}` : 'Chat message'}
-              >
-                {!mine && !m.deleted ? <Text style={styles.name}>{m.sender_name}</Text> : null}
-                <Text style={[styles.msg, m.deleted && styles.deletedMsg]}>{m.text}</Text>
-                <Text style={styles.time}>
-                  {clock(m.created_at)}
-                  {m.deleted ? ' · removed' : m.can_delete ? ' · tap to remove' : ''}
-                </Text>
+
+      {error ? <View style={{ paddingHorizontal: 16 }}><ErrorLine message={error} /></View> : null}
+
+      {mode === 'people' ? (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+          <TextInput value={query} onChangeText={setQuery} placeholder="Search people..." placeholderTextColor={C.textMute} style={styles.search} onSubmitEditing={loadPeople} returnKeyType="search" />
+          <Btn kind="small" label="Search" icon="magnify" onPress={loadPeople} />
+          {loading ? <Text style={styles.empty}>Loading people…</Text> : null}
+          {!loading && people.length === 0 ? <Text style={styles.empty}>No people found.</Text> : null}
+          {people.map((p) => (
+            <Pressable key={p.id} style={styles.personRow} onPress={() => openPerson(p)}>
+              <View style={[styles.avatar, p.online && styles.avatarOnline]}><Text style={styles.avatarText}>{(p.display_name || p.username || 'M').slice(0, 1).toUpperCase()}</Text></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.personName}>{p.display_name}</Text>
+                <Text style={styles.personMeta}>@{p.username}{p.online ? ' · Online now' : (p.last_seen ? ` · Last seen ${clock(p.last_seen)}` : '')}</Text>
+              </View>
+              <MaterialCommunityIcons name="message-text-outline" size={20} color={C.electric} />
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {mode === 'chats' ? (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.list}>
+          {convs.length === 0 ? <Text style={styles.empty}>No conversations yet. Open People and start a chat.</Text> : null}
+          {convs.map((c) => (
+            <Pressable key={c.id} style={styles.personRow} onPress={() => openConv(c)}>
+              <View style={[styles.avatar, c.other_user?.online && styles.avatarOnline]}><Text style={styles.avatarText}>{(c.other_user?.display_name || 'M').slice(0, 1).toUpperCase()}</Text></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.personName}>{c.other_user?.display_name || c.title || 'Conversation'}</Text>
+                <Text style={styles.personMeta} numberOfLines={1}>{c.last_message ? `${c.last_message.mine ? 'You: ' : ''}${c.last_message.text}` : 'No messages yet'}</Text>
+              </View>
+              {c.unread ? <View style={styles.unreadPill}><Text style={styles.unreadText}>{c.unread}</Text></View> : <Text style={styles.timeSmall}>{clock(c.updated_at)}</Text>}
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {mode === 'dm' && activeConv ? (
+        <>
+          <View style={styles.themeRow}>
+            {Object.keys(THEMES).map((k) => (
+              <Pressable key={k} onPress={() => setTheme(k)} style={[styles.themeChip, (activeConv.theme || 'default') === k && styles.themeChipOn]}>
+                <Text style={styles.themeChipText}>{k}</Text>
               </Pressable>
-            );
-          })
-        )}
-      </ScrollView>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 44 : 0}>
-        <View style={[styles.inputRow, { paddingBottom: bottomPad }]}>
-          <TextInput
-            style={styles.input}
-            value={text}
-            onChangeText={setText}
-            placeholder="Write a message…"
-            placeholderTextColor="#7C90B5"
-            multiline
-            maxLength={1000}
-            editable={!sending}
-            returnKeyType="default"
-          />
-          <Pressable
-            style={[styles.sendBtn, (!text.trim() || sending) && styles.sendOff]}
-            onPress={send}
-            disabled={!text.trim() || sending}
-            accessibilityRole="button"
-            accessibilityLabel="Send message"
-          >
-            <MaterialCommunityIcons name="send" size={20} color={C.white} />
-          </Pressable>
-        </View>
-      </KeyboardAvoidingView>
+            ))}
+          </View>
+          <ScrollView ref={dmScroll} style={{ flex: 1, backgroundColor: theme.bg }} contentContainerStyle={styles.list} onContentSizeChange={() => dmScroll.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled">
+            {dmMessages.length === 0 ? <Text style={styles.empty}>No messages yet. Say hello.</Text> : null}
+            {dmMessages.map((m) => (
+              <View key={m.id} style={[styles.bubble, m.mine ? styles.mine : styles.theirs, { backgroundColor: m.mine ? theme.mine : theme.theirs, borderColor: theme.border }, m.deleted && styles.deletedBubble]}>
+                <Text style={[styles.msg, m.deleted && styles.deletedMsg]}>{m.text}</Text>
+                <Text style={styles.time}>{clock(m.created_at)}{m.mine ? ` · ${m.delivery_status}` : ''}</Text>
+              </View>
+            ))}
+          </ScrollView>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 44 : 0}>
+            <View style={[styles.inputRow, { paddingBottom: bottomPad }]}>
+              <TextInput style={styles.input} value={dmText} onChangeText={setDmText} placeholder="Write a message…" placeholderTextColor="#7C90B5" multiline maxLength={4000} editable={!sendingDm} />
+              <Pressable style={[styles.sendBtn, (!dmText.trim() || sendingDm) && styles.sendOff]} onPress={sendDm} disabled={!dmText.trim() || sendingDm} accessibilityRole="button" accessibilityLabel="Send message">
+                <MaterialCommunityIcons name="send" size={20} color={C.white} />
+              </Pressable>
+            </View>
+          </KeyboardAvoidingView>
+        </>
+      ) : null}
+
+      {mode === 'room' ? (
+        <>
+          <ScrollView ref={roomScroll} style={{ flex: 1 }} contentContainerStyle={styles.list} onContentSizeChange={() => roomScroll.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled">
+            {roomMessages.length === 0 ? <Text style={styles.empty}>No messages yet. Say hello to the members.</Text> : null}
+            {roomMessages.map((m) => (
+              <Pressable key={m.id} onPress={() => removeRoom(m)} disabled={!m.can_delete} style={[styles.bubble, m.mine ? styles.mine : styles.theirs, m.deleted && styles.deletedBubble]}>
+                {!m.mine && !m.deleted ? <Text style={styles.name}>{m.sender_name}</Text> : null}
+                <Text style={[styles.msg, m.deleted && styles.deletedMsg]}>{m.text}</Text>
+                <Text style={styles.time}>{clock(m.created_at)}{m.deleted ? ' · removed' : ''}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 44 : 0}>
+            <View style={[styles.inputRow, { paddingBottom: bottomPad }]}>
+              <TextInput style={styles.input} value={roomText} onChangeText={setRoomText} placeholder="Write to community room…" placeholderTextColor="#7C90B5" multiline maxLength={1000} editable={!sendingRoom} />
+              <Pressable style={[styles.sendBtn, (!roomText.trim() || sendingRoom) && styles.sendOff]} onPress={sendRoom} disabled={!roomText.trim() || sendingRoom} accessibilityRole="button" accessibilityLabel="Send room message">
+                <MaterialCommunityIcons name="send" size={20} color={C.white} />
+              </Pressable>
+            </View>
+          </KeyboardAvoidingView>
+        </>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
+  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 },
   title: { fontFamily: F.b, fontSize: 20, color: C.white },
   sub: { fontFamily: F.r, fontSize: 11.5, color: C.textDim, marginTop: 2, lineHeight: 16 },
+  tabs: { flexDirection: 'row', paddingHorizontal: 16, gap: 8, marginBottom: 8 },
+  tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(17,34,74,0.7)', borderWidth: 1, borderColor: 'rgba(74,150,255,0.2)' },
+  tabOn: { backgroundColor: '#1F5FE0', borderColor: '#7FC4FF' },
+  tabText: { fontFamily: F.m, fontSize: 12.5, color: C.textDim },
+  tabTextOn: { color: C.white },
   list: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16 },
   empty: { fontFamily: F.r, fontSize: 13, color: C.textDim, textAlign: 'center', marginTop: 40 },
-  bubble: {
-    maxWidth: '84%',
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginBottom: 8,
-    borderWidth: 1,
-  },
-  mine: {
-    alignSelf: 'flex-end',
-    backgroundColor: '#1F5FE0',
-    borderColor: 'rgba(160,215,255,0.5)',
-    borderBottomRightRadius: 5,
-  },
-  theirs: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(17,34,74,0.92)',
-    borderColor: 'rgba(74,150,255,0.35)',
-    borderBottomLeftRadius: 5,
-  },
+  search: { minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(90,160,255,0.35)', backgroundColor: 'rgba(6,18,44,0.95)', color: C.white, fontFamily: F.r, fontSize: 14, paddingHorizontal: 14, marginBottom: 10 },
+  personRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(74,150,255,0.12)' },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#16305C', alignItems: 'center', justifyContent: 'center', marginRight: 12, borderWidth: 2, borderColor: 'transparent' },
+  avatarOnline: { borderColor: '#2BE38A' },
+  avatarText: { fontFamily: F.b, fontSize: 16, color: C.white },
+  personName: { fontFamily: F.s, fontSize: 14, color: C.white },
+  personMeta: { fontFamily: F.r, fontSize: 12, color: C.textDim, marginTop: 2 },
+  unreadPill: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#2F82FF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
+  unreadText: { fontFamily: F.b, fontSize: 10, color: C.white },
+  timeSmall: { fontFamily: F.r, fontSize: 10, color: C.textMute },
+  bubble: { maxWidth: '84%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(74,150,255,0.35)', backgroundColor: 'rgba(17,34,74,0.92)' },
+  mine: { alignSelf: 'flex-end', backgroundColor: '#1F5FE0', borderColor: 'rgba(160,215,255,0.5)', borderBottomRightRadius: 5 },
+  theirs: { alignSelf: 'flex-start', borderBottomLeftRadius: 5 },
   deletedBubble: { backgroundColor: 'rgba(17,34,74,0.55)', borderStyle: 'dashed' },
   name: { fontFamily: F.s, fontSize: 11.5, color: '#7FC4FF', marginBottom: 3 },
   msg: { fontFamily: F.r, fontSize: 14, color: C.white, lineHeight: 20 },
   deletedMsg: { fontStyle: 'italic', color: C.textDim },
   time: { fontFamily: F.r, fontSize: 10, color: 'rgba(226,238,255,0.65)', marginTop: 4, textAlign: 'right' },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingHorizontal: 12,
-    paddingTop: 8,
-  },
-  input: {
-    flex: 1,
-    minHeight: 46,
-    maxHeight: 110,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(90,160,255,0.45)',
-    backgroundColor: 'rgba(6,18,44,0.95)',
-    color: C.white,
-    fontFamily: F.r,
-    fontSize: 14,
-    paddingHorizontal: 14,
-    paddingTop: 11,
-    paddingBottom: 11,
-  },
-  sendBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    marginLeft: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1F6BFF',
-    borderWidth: 1.4,
-    borderColor: '#A9E1FF',
-  },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingTop: 8 },
+  input: { flex: 1, minHeight: 46, maxHeight: 110, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(90,160,255,0.45)', backgroundColor: 'rgba(6,18,44,0.95)', color: C.white, fontFamily: F.r, fontSize: 14, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11 },
+  sendBtn: { width: 46, height: 46, borderRadius: 23, marginLeft: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1F6BFF', borderWidth: 1.4, borderColor: '#A9E1FF' },
   sendOff: { opacity: 0.45 },
+  themeRow: { flexDirection: 'row', paddingHorizontal: 14, gap: 8, marginBottom: 6, flexWrap: 'wrap' },
+  themeChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(17,34,74,0.7)', borderWidth: 1, borderColor: 'rgba(74,150,255,0.2)' },
+  themeChipOn: { borderColor: '#7FC4FF', backgroundColor: '#16305C' },
+  themeChipText: { fontFamily: F.m, fontSize: 11, color: C.white },
 });
