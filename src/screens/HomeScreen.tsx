@@ -9,7 +9,7 @@ import { Card, ErrorLine, Notice, Row, Title } from '../components/Kit';
 import { Screen } from '../components/Kit';
 import type { HomeScreenData } from '../data';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 type Props = {
   topInset: number;
@@ -47,6 +47,7 @@ export function HomeScreen({
   onOpenChat,
   onCreate,
 }: Props) {
+  const theme = useTheme();
   const hd = data.data;
   const me = hd?.me || null;
   const ps = me?.plan_state || null;
@@ -57,8 +58,8 @@ export function HomeScreen({
     <Screen topInset={topInset}>
       <View>
         <Header unread={hd ? hd.unread : null} onBell={onOpenNotifications} />
-        <Text style={styles.greet}>
-          {greeting()}, {name}
+        <Text style={[styles.greet, { color: theme.textDim }]}>
+          {greeting()}, <Text style={{ fontFamily: F.s, color: theme.white }}>{name}</Text>
         </Text>
         {hd?.maintenance ? (
           <Card contentStyle={{ padding: 12 }}>
@@ -67,7 +68,7 @@ export function HomeScreen({
         ) : null}
         {hd?.server?.server_message ? (
           <Card contentStyle={{ padding: 12 }}>
-            <Text style={styles.serverMsg}>{hd.server.server_message}</Text>
+            <Text style={[styles.serverMsg, { color: theme.textDim }]}>{hd.server.server_message}</Text>
           </Card>
         ) : null}
         {data.error ? <ErrorLine message={data.error} /> : null}
@@ -110,7 +111,7 @@ export function HomeScreen({
 }
 
 const styles = StyleSheet.create({
-  greet: { fontFamily: F.r, fontSize: 14, color: C.textDim, marginBottom: 10, marginTop: -4 },
+  greet: { fontFamily: F.r, fontSize: 14, marginBottom: 10, marginTop: -4 },
   maint: { fontFamily: F.m, fontSize: 13, color: '#FFB454' },
-  serverMsg: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: C.textDim },
+  serverMsg: { fontFamily: F.r, fontSize: 13, lineHeight: 19 },
 });

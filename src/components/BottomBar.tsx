@@ -12,9 +12,9 @@ type Tab = { key: TabKey; label: string; icon: string };
 const TABS: Tab[] = [
   { key: 'home', label: 'Home', icon: 'home-variant' },
   { key: 'discover', label: 'Discover', icon: 'compass' },
-  { key: 'pulse', label: 'Pulse', icon: 'play-circle' },
   { key: 'messages', label: 'Messages', icon: 'message-text' },
   { key: 'mystack', label: 'My Stack', icon: 'server-network' },
+  { key: 'profile', label: 'Profile', icon: 'account' },
 ];
 
 type Props = { active: TabKey; onChange: (key: TabKey) => void; chatUnread?: number };
@@ -62,7 +62,7 @@ export function BottomBar({ active, onChange, chatUnread = 0 }: Props) {
           />
         ))}
       </View>
-      <Pressable style={[styles.createFab, { bottom: bottom + 8 }]} onPress={() => onChange('create')} accessibilityRole="button" accessibilityLabel="Create">
+      <Pressable style={[styles.createFab, { bottom: bottom + 72 }]} onPress={() => onChange('create')} accessibilityRole="button" accessibilityLabel="Create">
         <LinearGradient colors={['#38BDF8', '#2563EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.createFabInner}>
           <MaterialCommunityIcons name="plus" size={24} color="#fff" />
         </LinearGradient>
