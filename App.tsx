@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -9,6 +9,7 @@ import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
 import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from './src/components/Background';
+import { GlowCard } from './src/components/GlowCard';
 import { BottomBar, TabKey } from './src/components/BottomBar';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -16,9 +17,12 @@ import { ComingSoonScreen } from './src/screens/ComingSoonScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
 import { useAuth } from './src/auth';
 import { useHomeData } from './src/data';
-import { C } from './src/theme';
+import { C, F } from './src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Never wait on fonts longer than this: the app shows with the system font.
+const FONT_TIMEOUT_MS = 3500;
 
 const SOON = {
   users: { title: 'Users', icon: 'account-group' },
@@ -37,6 +41,9 @@ function Root() {
     return (
       <View style={styles.root}>
         <Background />
+        <View style={styles.loading}>
+          <ActivityIndicator color={C.white} />
+        </View>
       </View>
     );
   }
@@ -69,6 +76,53 @@ function Root() {
   );
 }
 
+function ErrorScreen({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={styles.root}>
+      <Background />
+      <View style={styles.errorWrap}>
+        <GlowCard radius={26} style={styles.errorCard} contentStyle={styles.errorCardContent}>
+          <Text style={styles.errorTitle}>Something went wrong</Text>
+          <Text style={styles.errorText}>The app could not start. Tap Retry.</Text>
+          <Pressable
+            onPress={onRetry}
+            style={styles.retryBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Retry"
+          >
+            <Text style={styles.retryText}>Retry</Text>
+          </Pressable>
+        </GlowCard>
+      </View>
+    </View>
+  );
+}
+
+type BoundaryState = { failed: boolean; key: number };
+
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, BoundaryState> {
+  state: BoundaryState = { failed: false, key: 0 };
+
+  static getDerivedStateFromError(): Partial<BoundaryState> {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    // Error is already shown in ErrorScreen; nothing else to do.
+  }
+
+  retry = () => {
+    this.setState((prev) => ({ failed: false, key: prev.key + 1 }));
+  };
+
+  render() {
+    if (this.state.failed) {
+      return <ErrorScreen onRetry={this.retry} />;
+    }
+    return <React.Fragment key={this.state.key}>{this.props.children}</React.Fragment>;
+  }
+}
+
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     Poppins_400Regular,
@@ -76,21 +130,36 @@ export default function App() {
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
+  const [fontTimedOut, setFontTimedOut] = useState(false);
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync().catch(() => {});
-    }
+    if (fontsLoaded || fontError) return;
+    const timer = setTimeout(() => setFontTimedOut(true), FONT_TIMEOUT_MS);
+    return () => clearTimeout(timer);
   }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded && !fontError) {
-    return <View style={styles.root} />;
+  const ready = fontsLoaded || !!fontError || fontTimedOut;
+
+  useEffect(() => {
+    if (ready) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [ready]);
+
+  if (!ready) {
+    return (
+      <View style={styles.root}>
+        <Background />
+      </View>
+    );
   }
 
   return (
     <SafeAreaProvider>
       <StatusBar hidden />
-      <Root />
+      <ErrorBoundary>
+        <Root />
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }
@@ -98,4 +167,22 @@ export default function App() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bgDeep },
   screen: { flex: 1 },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  errorWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 16 },
+  errorCard: { width: '100%' },
+  errorCardContent: { alignItems: 'center', padding: 24 },
+  errorTitle: { fontFamily: F.s, fontSize: 20, color: C.white, textAlign: 'center' },
+  errorText: { fontFamily: F.r, fontSize: 13.5, lineHeight: 20, color: C.textDim, textAlign: 'center', marginTop: 8 },
+  retryBtn: {
+    height: 48,
+    borderRadius: 14,
+    marginTop: 18,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.4,
+    borderColor: '#A9E1FF',
+    backgroundColor: '#1F6BFF',
+  },
+  retryText: { fontFamily: F.s, fontSize: 14.5, color: C.white },
 });

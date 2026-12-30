@@ -42,24 +42,28 @@ export function SignInScreen({ onSignedIn }: { onSignedIn: (token: string) => vo
   }, [pairing, left]);
 
   // Wait for the bot to confirm, then claim the token on this phone only.
+  // One request at a time with a timeout, so polling can never pile up.
   useEffect(() => {
     if (!pairing || left <= 0 || settled.current) return;
     let stop = false;
-    const id = setInterval(async () => {
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
       try {
         const res = await claimPairing(pairing.pairing_id);
         if (!stop && !settled.current && res.token) {
           settled.current = true;
-          clearInterval(id);
           onSignedIn(res.token);
+          return;
         }
       } catch {
         // not confirmed yet
       }
-    }, 2000);
+      if (!stop && !settled.current) id = setTimeout(tick, 2000);
+    };
+    id = setTimeout(tick, 2000);
     return () => {
       stop = true;
-      clearInterval(id);
+      if (id) clearTimeout(id);
     };
   }, [pairing, left, onSignedIn]);
 
@@ -110,7 +114,7 @@ export function SignInScreen({ onSignedIn }: { onSignedIn: (token: string) => vo
         </Pressable>
 
         <Pressable onPress={begin} disabled={busy || (!!pairing && !expired)} style={styles.linkBtn} accessibilityRole="button" accessibilityLabel="Get a new code">
-          <Text style={styles.linkText}>{busy ? 'Getting code…' : expired ? 'Get a new code' : 'New code'}</Text>
+          <Text style={styles.linkText}>{busy ? 'Getting code…' : expired ? 'Get a new code' : error && !pairing ? 'Retry' : 'New code'}</Text>
         </Pressable>
       </GlowCard>
     </View>

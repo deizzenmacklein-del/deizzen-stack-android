@@ -25,7 +25,7 @@ export function GlowCard({ children, style, contentStyle, radius = 20 }: Props) 
         locations={[0, 0.45, 1]}
         start={{ x: 0.15, y: 0 }}
         end={{ x: 0.85, y: 1 }}
-        style={[{ borderRadius: radius - 1.2, flex: 1, overflow: 'hidden' }, contentStyle]}
+        style={[{ borderRadius: radius - 1.2, flexGrow: 1, overflow: 'hidden' }, contentStyle]}
       >
         {children}
       </LinearGradient>
