@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '../theme';
 import Svg, {
   Circle,
   Defs,
@@ -32,7 +33,16 @@ const STARS: [number, number, number][] = [
  * glowing limb, bottom horizon glow and a few stars. Pure vector, no bitmaps.
  */
 export function Background() {
+  const theme = useTheme();
   const { width: W, height: H } = useWindowDimensions();
+
+  if (!theme.isDark) {
+    return (
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <LinearGradient colors={['#F2F6FC', '#E6EEF9', '#DCE7F7']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+      </View>
+    );
+  }
 
   const g = useMemo(() => {
     const pCx = W * 1.44;

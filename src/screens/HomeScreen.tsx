@@ -147,7 +147,6 @@ export function HomeScreen({
           <Pressable style={styles.storyItem} onPress={onPickPhoto} accessibilityRole="button" accessibilityLabel="Your photo">
             <View style={[styles.storyRing, { borderColor: theme.electric }]}>
               <Avatar size={58} uri={photoUri} />
-              <View style={[styles.addBadge, { backgroundColor: theme.electric }]}><MaterialCommunityIcons name="plus" size={12} color="#fff" /></View>
             </View>
             <Text style={[styles.storyName, { color: theme.textDim }]} numberOfLines={1}>You</Text>
           </Pressable>

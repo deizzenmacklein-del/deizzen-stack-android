@@ -2,9 +2,11 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { CloudStackLogo } from './Logo';
-import { C, F } from '../theme';
+import { useTheme, F } from '../theme';
 
 export function Header({ unread, onBell }: { unread: number | null; onBell?: () => void }) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const showBadge = typeof unread === 'number' && unread > 0;
   return (
     <View style={styles.row}>
@@ -32,7 +34,8 @@ export function Header({ unread, onBell }: { unread: number | null; onBell?: () 
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -47,14 +50,14 @@ const styles = StyleSheet.create({
     fontSize: 26,
     lineHeight: 29,
     letterSpacing: 0.4,
-    color: C.white,
+    color: theme.white,
   },
   stack: {
     fontFamily: F.b,
     fontSize: 26,
     lineHeight: 29,
     letterSpacing: 1.2,
-    color: C.cyan,
+    color: theme.cyan,
   },
   bellWrap: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   badge: {
@@ -64,10 +67,11 @@ const styles = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: C.red,
+    backgroundColor: theme.red,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
-  badgeText: { fontFamily: F.b, fontSize: 11, lineHeight: 14, color: C.white },
-});
+  badgeText: { fontFamily: F.b, fontSize: 11, lineHeight: 14, color: theme.white },
+  });
+}

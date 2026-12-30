@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -198,7 +198,8 @@ function Root() {
     return (
       <View style={styles.root}>
         <Background />
-        <View style={[styles.screen, { paddingTop: topInset, paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <View style={[styles.screen, { paddingTop: topInset, paddingBottom: Math.max(insets.bottom, 12) }]}>
           {authStep === 'signup' ? (
             <SignUpScreen
               onBack={() => setAuthStep('landing')}
@@ -215,6 +216,7 @@ function Root() {
             <AuthLandingScreen onSignUp={() => setAuthStep('signup')} onLogIn={() => setAuthStep('login')} />
           )}
         </View>
+        </KeyboardAvoidingView>
       </View>
     );
   }
@@ -223,7 +225,8 @@ function Root() {
     return (
       <View style={styles.root}>
         <Background />
-        <View style={[styles.screen, { paddingTop: topInset, paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <View style={[styles.screen, { paddingTop: topInset, paddingBottom: Math.max(insets.bottom, 12) }]}>
           <ProfileSetupScreen
             photoUri={photoUri}
             onPickPhoto={pickPhoto}
@@ -235,6 +238,7 @@ function Root() {
             onSkip={() => setOnboarding('import')}
           />
         </View>
+        </KeyboardAvoidingView>
       </View>
     );
   }
@@ -243,7 +247,8 @@ function Root() {
     return (
       <View style={styles.root}>
         <Background />
-        <View style={[styles.screen, { paddingTop: topInset, paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <View style={[styles.screen, { paddingTop: topInset, paddingBottom: Math.max(insets.bottom, 12) }]}>
           <ImportScreen
             token={state.token}
             mode="onboarding"
@@ -259,6 +264,7 @@ function Root() {
             }}
           />
         </View>
+        </KeyboardAvoidingView>
       </View>
     );
   }
@@ -267,7 +273,8 @@ function Root() {
     return (
       <View style={styles.root}>
         <Background />
-        <View style={[styles.screen, { paddingTop: topInset, paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <View style={[styles.screen, { paddingTop: topInset, paddingBottom: Math.max(insets.bottom, 12) }]}>
           <ImportScreen
             token={state.token}
             mode="profile"
@@ -281,6 +288,7 @@ function Root() {
             onBack={() => setProfileImport(false)}
           />
         </View>
+        </KeyboardAvoidingView>
       </View>
     );
   }
@@ -490,7 +498,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bgDeep },
+  root: { flex: 1 },
   screen: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   errorWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 16 },
