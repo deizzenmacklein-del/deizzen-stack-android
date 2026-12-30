@@ -7,7 +7,15 @@ import { ServerHealthCard } from '../components/ServerHealthCard';
 import { Protocols, QuickActions } from '../components/TileRow';
 import type { HomeScreenData } from '../data';
 
-export function HomeScreen({ topInset, data }: { topInset: number; data: HomeScreenData }) {
+type Props = {
+  topInset: number;
+  data: HomeScreenData;
+  photoUri: string | null;
+  onPickPhoto: () => void;
+  onOpenProfile: () => void;
+};
+
+export function HomeScreen({ topInset, data, photoUri, onPickPhoto, onOpenProfile }: Props) {
   return (
     <ScrollView
       style={styles.scroll}
@@ -17,7 +25,7 @@ export function HomeScreen({ topInset, data }: { topInset: number; data: HomeScr
     >
       <View>
         <Header unread={data.unread} />
-        <ProfileCard me={data.me} />
+        <ProfileCard me={data.me} photoUri={photoUri} onPickPhoto={onPickPhoto} onOpenProfile={onOpenProfile} />
         <StatRow serverCount={data.stats?.server_count ?? null} onlineUsers={data.stats?.online_users ?? null} />
         <ServerHealthCard health={data.health} />
         <Protocols />

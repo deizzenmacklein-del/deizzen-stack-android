@@ -2,13 +2,20 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GlowCard } from './GlowCard';
+import { useToast } from './Toast';
 import { C, F } from '../theme';
 
 type Tile = { icon: string; label: string };
 
 function TileCard({ icon, label, height }: Tile & { height: number }) {
+  const { show } = useToast();
   return (
-    <Pressable style={styles.tile} accessibilityRole="button" accessibilityLabel={label}>
+    <Pressable
+      style={styles.tile}
+      onPress={() => show('Coming soon')}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
       {({ pressed }) => (
         <GlowCard radius={16} style={[styles.tileCard, pressed && styles.pressed]} contentStyle={[styles.tileContent, { height }]}>
           <MaterialCommunityIcons name={icon as any} size={28} color="#3FBFFF" />
@@ -36,11 +43,17 @@ const QUICK_ACTIONS: Tile[] = [
 ];
 
 export function Protocols() {
+  const { show } = useToast();
   return (
     <View style={styles.section}>
       <View style={styles.header}>
         <Text style={styles.title}>Protocols</Text>
-        <Pressable style={styles.seeAll} accessibilityRole="button" accessibilityLabel="See all protocols">
+        <Pressable
+          style={styles.seeAll}
+          onPress={() => show('Coming soon')}
+          accessibilityRole="button"
+          accessibilityLabel="See all protocols"
+        >
           <Text style={styles.seeAllText}>See All</Text>
           <MaterialCommunityIcons name="chevron-right" size={16} color={C.cyan} />
         </Pressable>

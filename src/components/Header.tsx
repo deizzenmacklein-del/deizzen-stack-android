@@ -1,10 +1,12 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { CloudStackLogo } from './Logo';
+import { useToast } from './Toast';
 import { C, F } from '../theme';
 
 export function Header({ unread }: { unread: number | null }) {
+  const { show } = useToast();
   const showBadge = typeof unread === 'number' && unread > 0;
   return (
     <View style={styles.row}>
@@ -15,14 +17,19 @@ export function Header({ unread }: { unread: number | null }) {
           <Text style={styles.stack}>STACK</Text>
         </View>
       </View>
-      <View style={styles.bellWrap}>
+      <Pressable
+        onPress={() => show('Coming soon')}
+        style={styles.bellWrap}
+        accessibilityRole="button"
+        accessibilityLabel="Notifications"
+      >
         <MaterialCommunityIcons name="bell-outline" size={29} color="#7FB6FF" />
         {showBadge ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{unread > 99 ? '99+' : unread}</Text>
           </View>
         ) : null}
-      </View>
+      </Pressable>
     </View>
   );
 }

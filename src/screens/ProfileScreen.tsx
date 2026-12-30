@@ -9,6 +9,7 @@ import {
   CHANNEL,
   RELEASES_URL,
   RUNTIME_VERSION,
+  UPDATE_LABEL,
   checkForUpdates,
   UpdateOutcome,
 } from '../updates';
@@ -44,7 +45,17 @@ function outcomeText(outcome: UpdateOutcome): { text: string; tone: 'ok' | 'warn
 
 const TONE_COLOR = { ok: C.green, warn: '#FFB454', info: C.textDim } as const;
 
-export function ProfileScreen({ topInset, me, onSignOut }: { topInset: number; me: MeData | null; onSignOut: () => void }) {
+export function ProfileScreen({
+  topInset,
+  me,
+  photoUri,
+  onSignOut,
+}: {
+  topInset: number;
+  me: MeData | null;
+  photoUri: string | null;
+  onSignOut: () => void;
+}) {
   const [status, setStatus] = useState<Status>({ state: 'idle' });
   const busy = status.state === 'checking' || status.state === 'downloading';
 
@@ -61,7 +72,9 @@ export function ProfileScreen({ topInset, me, onSignOut }: { topInset: number; m
   const text = outcome ? outcomeText(outcome) : null;
   const name = me ? me.first_name || me.username || 'Not available' : 'Not available';
   const premium = me ? me.tier === 'premium' || me.tier === 'owner' : false;
-  const meta = me ? `${premium ? 'Premium' : 'Free'} · ${me.days_left} days left` : 'Not available';
+  const meta = me
+    ? [premium ? 'Premium' : 'Free', me.plan, `${me.days_left} days left`].filter(Boolean).join(' · ')
+    : 'Not available';
 
   return (
     <ScrollView
@@ -73,7 +86,7 @@ export function ProfileScreen({ topInset, me, onSignOut }: { topInset: number; m
 
       <GlowCard radius={22} style={styles.card} contentStyle={styles.profileCard}>
         <View style={styles.avatarRing}>
-          <Avatar size={62} />
+          <Avatar size={62} uri={photoUri} />
         </View>
         <View style={styles.profileText}>
           <Text style={styles.name} numberOfLines={1}>
@@ -89,6 +102,10 @@ export function ProfileScreen({ topInset, me, onSignOut }: { topInset: number; m
         <View style={styles.row}>
           <Text style={styles.rowLabel}>Version</Text>
           <Text style={styles.rowValue}>{APP_VERSION}</Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.rowLabel}>Update ID</Text>
+          <Text style={styles.rowValue}>{UPDATE_LABEL}</Text>
         </View>
         <View style={styles.row}>
           <Text style={styles.rowLabel}>Native runtime</Text>

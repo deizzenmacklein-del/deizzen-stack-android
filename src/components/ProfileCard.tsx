@@ -1,8 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import * as ImagePicker from 'expo-image-picker';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { GlowCard } from './GlowCard';
 import { Avatar } from './Avatar';
@@ -32,26 +31,14 @@ function CardEarth() {
   );
 }
 
-export function ProfileCard({ me }: { me: MeData | null }) {
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
+type Props = {
+  me: MeData | null;
+  photoUri: string | null;
+  onPickPhoto: () => void;
+  onOpenProfile: () => void;
+};
 
-  const pickPhoto = useCallback(async () => {
-    try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return;
-      const res = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      if (!res.canceled && res.assets[0]?.uri) {
-        setPhotoUri(res.assets[0].uri);
-      }
-    } catch {
-      // photo stays as before
-    }
-  }, []);
+export function ProfileCard({ me, photoUri, onPickPhoto, onOpenProfile }: Props) {
 
   const premium = me ? me.tier === 'premium' || me.tier === 'owner' : false;
   const name = me ? me.first_name || me.username || NA : NA;
@@ -59,45 +46,53 @@ export function ProfileCard({ me }: { me: MeData | null }) {
   const days = me ? String(me.days_left) : NA;
 
   return (
-    <GlowCard radius={22} style={styles.card} contentStyle={styles.content}>
-      <CardEarth />
-      <View style={styles.avatarOuter}>
-        <View style={styles.avatarInner}>
-          <Avatar size={72} uri={photoUri} />
+    <Pressable onPress={onOpenProfile} accessibilityRole="button" accessibilityLabel="Open profile">
+      <GlowCard radius={22} style={styles.card} contentStyle={styles.content}>
+        <CardEarth />
+        <View style={styles.avatarOuter}>
+          <View style={styles.avatarInner}>
+            <Avatar size={72} uri={photoUri} />
+          </View>
+          <Pressable
+            onPress={onPickPhoto}
+            hitSlop={6}
+            style={styles.camBadge}
+            accessibilityRole="button"
+            accessibilityLabel="Choose profile photo"
+          >
+            <MaterialCommunityIcons name="camera" size={14} color={C.white} />
+          </Pressable>
         </View>
-        <Pressable onPress={pickPhoto} style={styles.camBadge} accessibilityRole="button" accessibilityLabel="Choose profile photo">
-          <MaterialCommunityIcons name="camera" size={14} color={C.white} />
-        </Pressable>
-      </View>
 
-      <View style={styles.info}>
-        <View style={styles.nameRow}>
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-          </Text>
-          <MaterialCommunityIcons name="check-decagram" size={17} color="#3AAEFF" style={styles.verified} />
+        <View style={styles.info}>
+          <View style={styles.nameRow}>
+            <Text style={styles.name} numberOfLines={1}>
+              {name}
+            </Text>
+            <MaterialCommunityIcons name="check-decagram" size={17} color="#3AAEFF" style={styles.verified} />
+          </View>
+
+          <LinearGradient
+            colors={['#8D4BF2', '#6A30D4']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.premium}
+          >
+            <MaterialCommunityIcons name="crown" size={13} color={C.gold} />
+            <Text style={styles.premiumText}>{tierText}</Text>
+          </LinearGradient>
+
+          <View style={styles.daysRow}>
+            <MaterialCommunityIcons name="calendar-month-outline" size={16} color="#9DC6FF" />
+            <Text style={styles.days}>
+              Days Left: <Text style={styles.daysBold}>{days}</Text>
+            </Text>
+          </View>
         </View>
 
-        <LinearGradient
-          colors={['#8D4BF2', '#6A30D4']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.premium}
-        >
-          <MaterialCommunityIcons name="crown" size={13} color={C.gold} />
-          <Text style={styles.premiumText}>{tierText}</Text>
-        </LinearGradient>
-
-        <View style={styles.daysRow}>
-          <MaterialCommunityIcons name="calendar-month-outline" size={16} color="#9DC6FF" />
-          <Text style={styles.days}>
-            Days Left: <Text style={styles.daysBold}>{days}</Text>
-          </Text>
-        </View>
-      </View>
-
-      <MaterialCommunityIcons name="chevron-right" size={28} color="#E2EEFF" />
-    </GlowCard>
+        <MaterialCommunityIcons name="chevron-right" size={28} color="#E2EEFF" />
+      </GlowCard>
+    </Pressable>
   );
 }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -15,7 +15,8 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { ComingSoonScreen } from './src/screens/ComingSoonScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
-import { useAuth } from './src/auth';
+import { ToastProvider, useToast } from './src/components/Toast';
+import { useAuth, useProfilePhoto } from './src/auth';
 import { useHomeData } from './src/data';
 import { C, F } from './src/theme';
 
@@ -35,7 +36,20 @@ function Root() {
   const [tab, setTab] = useState<TabKey>('home');
   const topInset = Math.max(insets.top, 4);
   const { state, signIn, signOut, retryRead } = useAuth();
+  const { photoUri, pickPhoto, clearPhoto } = useProfilePhoto();
+  const { show } = useToast();
   const data = useHomeData(state.token);
+
+  const onPickPhoto = useCallback(() => {
+    pickPhoto().then((err) => {
+      if (err) show(err);
+    });
+  }, [pickPhoto, show]);
+
+  const onSignOut = useCallback(async () => {
+    await clearPhoto();
+    await signOut();
+  }, [clearPhoto, signOut]);
 
   if (state.loading) {
     return (
@@ -74,9 +88,15 @@ function Root() {
       <Background />
       <View style={styles.screen}>
         {tab === 'home' ? (
-          <HomeScreen topInset={topInset} data={data} />
+          <HomeScreen
+            topInset={topInset}
+            data={data}
+            photoUri={photoUri}
+            onPickPhoto={onPickPhoto}
+            onOpenProfile={() => setTab('profile')}
+          />
         ) : tab === 'profile' ? (
-          <ProfileScreen topInset={topInset} me={data.me} onSignOut={signOut} />
+          <ProfileScreen topInset={topInset} me={data.me} photoUri={photoUri} onSignOut={onSignOut} />
         ) : (
           <ComingSoonScreen {...SOON[tab]} topInset={topInset} />
         )}
@@ -176,7 +196,9 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar hidden />
       <ErrorBoundary>
-        <Root />
+        <ToastProvider>
+          <Root />
+        </ToastProvider>
       </ErrorBoundary>
     </SafeAreaProvider>
   );
