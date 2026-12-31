@@ -1,0 +1,182 @@
+name: Build APK (GitHub Gradle)
+
+on:
+  push:
+    branches: [preview]
+    paths:
+      - 'app.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'assets/**'
+      - 'plugins/**'
+      - '.github/workflows/build-apk-gradle.yml'
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: 'verify = debug APK artifact; release = signed release APK'
+        required: true
+        default: verify
+        type: choice
+        options:
+          - verify
+          - release
+      api_base:
+        description: 'Optional API base URL for test builds'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: github-gradle-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  EXPECTED_CERT_SHA256: 5dfa8847d9c47989cb0605c4fd8858fd1ffae86aa563da69143dde0b27780aa5
+  DEIZZEN_ABIS: arm64-v8a
+
+jobs:
+  build:
+    name: Build Android APK with Gradle
+    runs-on: ubuntu-latest
+    env:
+      BUILD_MODE: ${{ inputs.build_mode || 'verify' }}
+      EXPO_PUBLIC_API_BASE: ${{ inputs.api_base || '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Configure existing Android signing key
+        if: ${{ env.BUILD_MODE == 'release' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/deizzen-upload.jks
+          test -s android/app/deizzen-upload.jks
+          {
+            echo "MYAPP_UPLOAD_STORE_FILE=deizzen-upload.jks"
+            echo "MYAPP_UPLOAD_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "MYAPP_UPLOAD_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "MYAPP_UPLOAD_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> android/gradle.properties
+
+      - name: Build verification APK
+        if: ${{ env.BUILD_MODE == 'verify' }}
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Build signed release APK
+        if: ${{ env.BUILD_MODE == 'release' }}
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Select APK and verify signing
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./app.json').expo.version")
+          RUNTIME=$(node -p "require('./app.json').expo.runtimeVersion")
+          if [ "$BUILD_MODE" = "release" ]; then
+            APK="android/app/build/outputs/apk/release/app-release.apk"
+            APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+            "$APKSIGNER" verify --verbose --print-certs "$APK" > apksigner.txt 2>&1
+            cat apksigner.txt
+            SIGNER_SHA=$(grep -i "certificate" apksigner.txt | grep -i "sha-256" | head -n 1 | sed 's/^.*: *//' | tr -d '\r' | tr 'A-F' 'a-f')
+            if [ "$SIGNER_SHA" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::Signing certificate mismatch. Refusing to publish this APK."
+              exit 1
+            fi
+            grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" apksigner.txt
+          else
+            APK="android/app/build/outputs/apk/debug/app-debug.apk"
+            SIGNER_SHA="debug-only"
+          fi
+          test -s "$APK"
+          NAME="DeizzenStack-v${VERSION}-runtime${RUNTIME}-github-${GITHUB_RUN_NUMBER}.apk"
+          cp "$APK" "$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
+          echo "signer=$SIGNER_SHA" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum "$NAME" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "size=$(du -h "$NAME" | cut -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: deizzen-stack-${{ env.BUILD_MODE }}-${{ github.run_number }}
+          path: ${{ steps.apk.outputs.name }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: ${{ env.BUILD_MODE == 'release' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-gha-r${{ steps.apk.outputs.runtime }}-${{ github.run_number }}
+          name: Deizzen Stack ${{ steps.apk.outputs.version }} — GitHub Gradle build ${{ github.run_number }}
+          body: |
+            APK compiled directly by GitHub Actions using Expo Prebuild and Android Gradle.
+            - Version: ${{ steps.apk.outputs.version }}
+            - Runtime: ${{ steps.apk.outputs.runtime }}
+            - Commit: ${{ github.sha }}
+            - Size: ${{ steps.apk.outputs.size }}
+            - SHA-256: ${{ steps.apk.outputs.sha256 }}
+            - Signing certificate SHA-256: ${{ steps.apk.outputs.signer }}
+            - ABI: arm64-v8a
+          files: ${{ steps.apk.outputs.name }}
+          make_latest: true
+
+      - name: Write build summary
+        if: always()
+        run: |
+          {
+            echo "## GitHub Gradle Android build"
+            echo ""
+            echo "- Mode: $BUILD_MODE"
+            echo "- Commit: $GITHUB_SHA"
+            if [ -n "${{ steps.apk.outputs.name }}" ]; then
+              echo "- APK: ${{ steps.apk.outputs.name }}"
+              echo "- SHA-256: ${{ steps.apk.outputs.sha256 }}"
+              echo "- Signing certificate: ${{ steps.apk.outputs.signer }}"
+            fi
+            if [ "$BUILD_MODE" = "verify" ]; then
+              echo ""
+              echo "This is a debug-signed verification APK. It is not an update for an already-installed release."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
