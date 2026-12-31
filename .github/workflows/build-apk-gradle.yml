@@ -1,6 +1,15 @@
 name: Build APK (GitHub Gradle)
 
 on:
+  pull_request:
+    branches: [preview]
+    paths:
+      - 'app.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'assets/**'
+      - 'plugins/**'
+      - '.github/workflows/build-apk-gradle.yml'
   push:
     branches: [preview]
     paths:
