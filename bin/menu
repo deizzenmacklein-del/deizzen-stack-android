@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Deizzen Stack menu — dashboard and interactive manager."""
+import sys, os, select
+
+for p in (
+    os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"),
+    "/opt/deizzen-stack/lib",
+    "/root/deizzen-stack/lib",
+):
+    if os.path.isdir(os.path.join(p, "stack")) and p not in sys.path:
+        sys.path.insert(0, p)
+        break
+
+from stack import sysinfo, ui, actions, __version__
+
+CLEAR = "\033[2J\033[H"
+
+def clear_screen():
+    sys.stdout.write(CLEAR); sys.stdout.flush()
+
+def render(screen="main"):
+    snap = sysinfo.collect()
+    for line in ui.render_dashboard(snap, screen=screen):
+        print(line)
+
+def run_action(key):
+    if key == "online" and sys.stdin.isatty():
+        while True:
+            # Online is live. Erase from home to the end of the screen on
+            # every refresh, so lines from a taller screen (for example the
+            # main dashboard) never stay under this box and break borders.
+            sys.stdout.write("\033[H\033[J"); sys.stdout.flush()
+            w = ui.box_w()
+            snap = sysinfo.collect()
+            for line in ui.render_header(snap, w):
+                print(line)
+            for line in actions.run(key, w):
+                print(line)
+            print(f"\n  {ui.C}Press Q to return.{ui.R}")
+            try:
+                ready, _, _ = select.select([sys.stdin], [], [], 5)
+            except (KeyboardInterrupt, EOFError):
+                print(); return
+            if ready:
+                try:
+                    command = sys.stdin.readline().strip().lower()
+                except (KeyboardInterrupt, EOFError):
+                    print(); return
+                if command in ("", "q", "quit", "exit"):
+                    return
+
+    clear_screen()
+    w = ui.box_w()
+    snap = sysinfo.collect()
+    for line in ui.render_header(snap, w):
+        print(line)
+    for line in actions.run(key, w):
+        print(line)
+    try:
+        input(f"\n  {ui.C}Press Enter to return...{ui.R}")
+    except (KeyboardInterrupt, EOFError):
+        print()
+
+def show_help():
+    print(f"""Deizzen Stack {__version__}
+
+Usage:
+  menu                  interactive dashboard
+  menu status           print dashboard once
+  menu more             print dashboard with MORE ACTIONS
+  menu run <key>        run one action (e.g. menu run diagnostics)
+  menu ssh <subcmd>     SSH account management
+                        (create/list/info/renew/delete/expire/limits/speed)
+  menu selftest         verify VLESS/VMess/Trojan tunnels and SSH-HTTP relay
+                        (--domain D --protocol vless|vmess|trojan|all --insecure --json)
+  menu banner           show/edit the SSH Server message
+                        (show/preview/set/edit/clear)
+  menu update           pull the latest Deizzen Stack, restart the SSH-HTTP
+                        relay and verify the tunnel (--check --no-restart)
+  menu version          print version
+  menu --help           this help
+
+Telegram bot:
+  menu bot              show bot service status
+  menu bot setup        enter token/ID/code/timezone ONCE (saved, mode 600)
+  menu bot start|stop|restart|enable|disable
+
+Interactive keys:
+  MAIN:   01-12 action, 13 exit, L → MORE ACTIONS
+  MORE:   13-20 action, 21 back to MAIN, Q quit
+""")
+
+def _route_submenu(key):
+    """Return True if key opened a submenu (handled), False if run_action should run."""
+    if key == "ssh":
+        from stack.submenu_ssh import interactive_ssh; interactive_ssh(); return True
+    if key in ("vless", "vmess", "trojan"):
+        from stack.submenu_xray import interactive_xray; interactive_xray(key); return True
+    if key == "server_message":
+        from stack.cli_banner import interactive_banner; interactive_banner(); return True
+    if key == "backup":
+        from stack.backup_ui import interactive_backup; interactive_backup(); return True
+    if key == "settings":
+        from stack.config_ui import interactive_config; interactive_config(); return True
+    if key == "services":
+        from stack.submenu_services import interactive_services; interactive_services(); return True
+    if key == "speedtest":
+        from stack.submenu_speedtest import interactive_speedtest; interactive_speedtest(); return True
+    if key == "limit":
+        from stack.submenu_limits import interactive_limits; interactive_limits(); return True
+    if key == "bandwidth":
+        from stack.submenu_bandwidth import interactive_bandwidth; interactive_bandwidth(); return True
+    return False
+
+def interactive():
+    screen = "main"
+    while True:
+        clear_screen()
+        render(screen)
+        try:
+            exit_num = next((it[0] for it in ui.MAIN_MENU if it[3] == "exit"), "13")
+            sys.stdout.write(f"\n  {ui.C}Select option (L = more, {exit_num} = exit): {ui.R}")
+            sys.stdout.flush()
+            # Wait for the operator indefinitely. The previous 5s select
+            # timeout fell through to `continue`, which looped back to a
+            # full clear+redraw — the dashboard visibly blinked every
+            # few seconds even when nobody touched it. Live numbers
+            # refresh when the operator navigates (each action re-collects),
+            # and the Online screen below still auto-refreshes on purpose.
+            raw = sys.stdin.readline()
+            if raw == "":
+                break
+        except (KeyboardInterrupt, EOFError):
+            print(); break
+        c = raw.strip().lower()
+        if not c: continue
+        if c in ("q", "quit", "exit"): break
+
+        if screen == "main":
+            if c == "l": screen = "more"; continue
+            num = c.zfill(2)
+            item = next((it for it in ui.MAIN_MENU if it[0] == num), None)
+            if item:
+                key = item[3]
+                if key == "exit": break
+                if _route_submenu(key): continue
+                run_action(key)
+                continue
+        else:  # "more"
+            if c in ("21", "22", "b", "back", "l"):
+                screen = "main"; continue
+            num = c.zfill(2)
+            if num.isdigit() and 13 <= int(num) <= 20:
+                idx = int(num) - 13
+                if 0 <= idx < len(ui.MORE_MENU) - 1:
+                    key = ui.MORE_MENU[idx][3]
+                    if _route_submenu(key): continue
+                    run_action(key)
+                    continue
+        sys.stdout.write(f"\n  {ui.L}ℹ Unknown option.{ui.R}\n")
+        try: input(f"  {ui.C}Press Enter...{ui.R}")
+        except (KeyboardInterrupt, EOFError): print(); break
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        interactive(); return 0
+    cmd = args[0]
+    if cmd in ("-h","--help","help"):
+        show_help()
+    elif cmd == "version":
+        print(f"deizzen-stack {__version__}")
+    elif cmd == "status":
+        render("main")
+    elif cmd == "more":
+        render("more")
+    elif cmd == "run" and len(args) >= 2:
+        key = args[1]
+        w = ui.box_w()
+        snap = sysinfo.collect()
+        for line in ui.render_header(snap, w): print(line)
+        for line in actions.run(key, w): print(line)
+    elif cmd == "ssh":
+        from stack.cli_ssh import dispatch as ssh_dispatch
+        return ssh_dispatch(args[1:])
+    elif cmd == "selftest":
+        from stack.selftest import cli as selftest_cli
+        return selftest_cli(args[1:])
+    elif cmd == "update":
+        from stack.updater import dispatch as update_dispatch
+        return update_dispatch(args[1:])
+    elif cmd in ("vless", "vmess", "trojan"):
+        from stack.cli_xray import dispatch as xray_dispatch
+        return xray_dispatch(args)
+    elif cmd == "backup":
+        from stack.backup_ui import dispatch_cli as backup_dispatch
+        return backup_dispatch(args[1:])
+    elif cmd == "config":
+        from stack.config_ui import dispatch_cli as cfg_dispatch
+        return cfg_dispatch(args[1:])
+    elif cmd == "bandwidth":
+        from stack.cli_bandwidth import dispatch as bw_dispatch
+        return bw_dispatch(args[1:])
+    elif cmd == "payloads":
+        from stack.payloads_ui import dispatch as pl_dispatch
+        return pl_dispatch(args[1:])
+    elif cmd == "speedtest":
+        from stack.cli_speedtest import dispatch as st_dispatch
+        return st_dispatch(args[1:])
+    elif cmd == "limit":
+        from stack.cli_limits import dispatch as lm_dispatch
+        return lm_dispatch(args[1:])
+    elif cmd == "services":
+        from stack.cli_services import dispatch as svc_dispatch
+        return svc_dispatch(args[1:])
+    elif cmd == "banner":
+        from stack.cli_banner import dispatch as bn_dispatch
+        return bn_dispatch(args[1:])
+    elif cmd == "domain":
+        from stack.domain_ui import dispatch as dm_dispatch
+        return dm_dispatch(args[1:])
+    elif cmd == "accounts":
+        from stack.cli_accounts import dispatch as acc_dispatch
+        return acc_dispatch(args[1:])
+    elif cmd == "users":
+        from stack.cli_users import dispatch as users_dispatch
+        return users_dispatch(args[1:])
+    elif cmd == "audit":
+        from stack.audit_ui import dispatch as audit_dispatch
+        return audit_dispatch(args[1:])
+    elif cmd == "expiry":
+        sub = args[1] if len(args) >= 2 else "run"
+        if sub == "run":
+            from stack import expiry_worker
+            return expiry_worker.main()
+        elif sub == "status":
+            import subprocess as sp
+            for unit in ("deizzen-stack-expiry.timer", "deizzen-stack-expiry.service"):
+                r = sp.run(["systemctl", "is-active", unit],
+                           capture_output=True, text=True)
+                print(f"  {unit}: {r.stdout.strip() or 'inactive'}")
+            return 0
+        else:
+            print("usage: menu expiry {run|status}")
+            return 1
+    elif cmd == "bot":
+        import subprocess as sp
+        sub = args[1] if len(args) >= 2 else "status"
+        unit = "deizzen-stack-bot.service"
+        if sub == "setup":
+            # One-time entry. Blank answers keep the saved value, so
+            # re-running setup (or menu update) never forces re-entry.
+            # Secrets are never echoed back.
+            import getpass
+            from stack.telegram_bot import load_bot_config, save_bot_config, bot_configured
+            current = load_bot_config()
+            def _ask(label, key, secret=False):
+                saved = " (already saved — Enter keeps it)" if current.get(key) else ""
+                if secret:
+                    value = getpass.getpass(f"{label}{saved}: ")
+                else:
+                    value = input(f"{label}{saved}: ")
+                return value.strip()
+            print("🤖 Telegram bot setup — saved once in /etc/deizzen-stack/bot.env (mode 600).")
+            print("   Press Enter to keep any value that is already saved.")
+            updates = {
+                "BOT_TOKEN": _ask("BOT_TOKEN (paste token)", "BOT_TOKEN", secret=True),
+                "ADMIN_ID": _ask("ADMIN_ID (your Telegram ID)", "ADMIN_ID"),
+                "ADMIN_CODE": _ask("ADMIN_CODE (admin panel code)", "ADMIN_CODE", secret=True),
+                "BOT_TIMEZONE": _ask("BOT_TIMEZONE (e.g. Africa/Accra)", "BOT_TIMEZONE"),
+            }
+            if not updates["BOT_TIMEZONE"] and not current.get("BOT_TIMEZONE"):
+                updates["BOT_TIMEZONE"] = "UTC"
+            save_bot_config(updates)
+            if bot_configured():
+                from stack import users_sync
+                restore_ok = False
+                try:
+                    # Mandatory gate: restore the pinned backup before the bot starts.
+                    users_sync.run_sync(restore_only=True)
+                    restore_ok = True
+                except Exception as exc:
+                    print(f"❌ Could not restore bot users ({users_sync.scrub_secret(str(exc))}).")
+                    print("   Bot was not started; the existing pinned backup is unchanged.")
+                if restore_ok:
+                    try:
+                        users_sync.run_sync()  # save current users now (best effort)
+                    except Exception as exc:
+                        print(f"⚠️ Users backup save failed (timer will retry): {users_sync.scrub_secret(str(exc))}")
+                    sp.run(["systemctl", "daemon-reload"], capture_output=True, text=True)
+                    tr = sp.run(["systemctl", "enable", "--now", "deizzen-users-sync.timer"],
+                                capture_output=True, text=True)
+                    r = sp.run(["systemctl", "enable", "--now", unit], capture_output=True, text=True)
+                    print(f"✅ Bot saved and service {'started' if r.returncode == 0 else 'enable failed — run: sudo menu bot restart'}")
+                    print("✅ Users sync timer enabled (every 2 minutes)" if tr.returncode == 0 else
+                          "⚠️ Users sync timer not enabled — run: sudo systemctl enable --now deizzen-users-sync.timer")
+            else:
+                sp.run(["systemctl", "disable", "--now", "deizzen-users-sync.timer"],
+                       capture_output=True, text=True)
+                print("⚠️ Still missing BOT_TOKEN or ADMIN_ID — nothing started. Run: sudo menu bot setup")
+            return 0
+        if sub == "status":
+            from stack.telegram_bot import bot_configured
+            configured = bot_configured()
+            for action in ("is-active", "is-enabled"):
+                r = sp.run(["systemctl", action, unit], capture_output=True, text=True)
+                print(f"  {unit} {action}: {r.stdout.strip() or 'unknown'}")
+            for action in ("is-active", "is-enabled"):
+                r = sp.run(["systemctl", action, "deizzen-users-sync.timer"], capture_output=True, text=True)
+                print(f"  deizzen-users-sync.timer {action}: {r.stdout.strip() or 'unknown'}")
+            print(f"  bot.env configured: {'yes' if configured else 'no — run once: sudo menu bot setup'}")
+            return 0
+        if sub in ("start", "stop", "restart", "enable", "disable"):
+            r = sp.run(["systemctl", sub, unit], capture_output=True, text=True)
+            print((r.stdout or r.stderr or f"{sub} {unit} done").strip())
+            return r.returncode
+        print("usage: menu bot [status|setup|start|stop|restart|enable|disable]")
+        return 1
+    else:
+        show_help()
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
