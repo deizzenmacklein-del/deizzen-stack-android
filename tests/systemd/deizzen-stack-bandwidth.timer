@@ -1,0 +1,10 @@
+[Unit]
+Description=Deizzen Stack bandwidth timer (superseded by deizzen-stack-usage.service)
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=true
+RandomizedDelaySec=5
+
+[Install]
+WantedBy=timers.target

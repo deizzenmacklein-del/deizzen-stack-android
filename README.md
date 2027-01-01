@@ -1,107 +1,65 @@
-# Deizzen Stack — Android app
+# Deizzen Stack
 
-React Native (Expo) client for Deizzen Stack.
+![CI](https://github.com/deizzenmacklein-del/deizzen-stack/actions/workflows/ci.yml/badge.svg)
 
-**Stage 1 (this version): design only.** The home screen matches `design/home.png` with sample data. There is no server connection. Other tabs show "Coming soon". Profile has **Check for updates** and the current version number.
 
-## What is in the app
+One-command installer and management console for a VPS.
 
-- `App.tsx` — fonts (Poppins), splash screen, tab state, hidden status bar (no phone frame, no status bar).
-- `src/components/Background.tsx` — space background: navy gradient, planet with glowing limb, bottom horizon glow, stars. Pure vector, no bitmaps.
-- `src/components/ProfileCard.tsx` — Deizzen User card, Premium pill, "Days Left: 24", camera badge.
-- `src/components/StatRow.tsx` — Server (1) and Online Users (248) cards.
-- `src/components/ServerHealthCard.tsx` — 98% ring, glowing line chart, CPU / RAM / Speed row.
-- `src/components/TileRow.tsx` — Protocols and Quick Actions tiles.
-- `src/components/Header.tsx`, `Logo.tsx`, `GlowCard.tsx`, `Avatar.tsx` — header, brand mark, glass cards, sample photo avatar.
-- `src/components/BottomBar.tsx` — Home, Users, center +, Servers, Profile.
-- `src/screens/HomeScreen.tsx` — the home screen (design match).
-- `src/screens/ComingSoonScreen.tsx` — Users, Servers and the center + tab.
-- `src/screens/ProfileScreen.tsx` — profile, version, **Check for updates**.
-- `src/updates.ts` — over-the-air update logic (Expo Update / `expo-updates`).
-- `assets/` — app icon, adaptive icon, splash icon (generated from the brand mark) and `avatar.jpg` (sample photo, 256x256, about 9 KB).
+Installs and manages:
 
-All data on the home screen is sample data (1 server, 248 users, 98%, 32%, 48%, 145 Mbps, 3 notifications, 24 days left).
+- **SSH** accounts with real Linux users (`useradd` + `chage -E` expiry)
+- **SSH-over-HTTP** relay — accepts HTTP Custom `CONNECT ...:GET` payload on port 80
+- **VLESS / VMess / Trojan** accounts via Xray behind Nginx TLS
+- **Let's Encrypt** certificates with auto-renewal hooks
+- **Systemd timer** that revokes expired accounts every 15 min
+- **Interactive dashboard** + submenus for every protocol
+- **Backup & restore** (`.tar.gz` to `/var/lib/deizzen-stack/backups/`)
+- **Share links** (paste into v2rayN / Clash / HTTP Injector)
 
-## Run locally
+## Install
 
-```sh
-npm install
-npx expo start
-```
+Fresh Ubuntu 22.04, 24.04, or 26.04 VPS and root access. Production installs require a domain with DNS A record pointing at the VPS.
 
-Type check: `npx tsc --noEmit`. Web preview (for layout checks only): `npx expo export --platform web --output-dir dist-web`.
+    curl -fsSL https://raw.githubusercontent.com/deizzenmacklein-del/deizzen-stack/main/install.sh | sudo bash
 
-## Version and native runtime
+The bootstrap prints live progress at every step (download with retries, package install, Xray, certificate) — if it ever appears silent for more than a minute, press Ctrl+C and re-run; no step can block on a hidden prompt. The installer then prompts for **Server domain** and **Email for Let's Encrypt**. To run non-interactively, pass `--domain your.domain --email you@example.com` (or set `DEIZZEN_DOMAIN` and `DEIZZEN_EMAIL`). Ensure DNS points to the VPS first.
 
-- `expo.version` in `app.json` — displayed in Profile (currently `1.0.0`).
-- `expo.runtimeVersion` in `app.json` — tells which APK can run which over-the-air update (currently `1.0.0`).
-- Update channel: `preview` (set in `eas.json` build profile and used by the OTA workflow).
+    curl -fsSL https://raw.githubusercontent.com/deizzenmacklein-del/deizzen-stack/main/install.sh | sudo bash -s -- --domain your.domain --email you@example.com
 
-**Bump `runtimeVersion` when native parts change:** add or remove a native module in `package.json`, upgrade Expo SDK or React Native, change `app.json` native settings (icon, splash, permissions, package name, plugins), or change files in `assets/` used by native code. After a bump, the Build APK workflow makes a new APK. JS/TS-only changes need no bump and go out over the air.
+For a no-public-domain test install, use `sudo bash install.sh --self-signed --domain vps.local` (email is optional in this mode; default test domain is `vps.local`). This creates a local self-signed TLS certificate and skips DNS/Certbot. **Test certificate only:** clients must enable `allowInsecure` / skip TLS certificate verification; do not use that setting with production certificates. Use a real domain and normal Certbot install for production.
 
-## Add EXPO_TOKEN to GitHub Secrets (step by step)
+Run the end-to-end tunnel test with `sudo menu selftest --protocol all`; add `--insecure` only for a self-signed test install. `menu selftest --protocol all --insecure --json` emits structured results. Each selected protocol passes only if the local WS route upgrades, the temporary Xray client can fetch an internet IP through SOCKS, and that egress IP matches the VPS public IP (or, if public-IP detection is unavailable, differs from the host interface address and is public). Service/port, WS, SSH-HTTP, or tunnel failures produce `FAIL` and exit code 1; a complete pass exits 0.
 
-The workflows need an Expo access token. Never put it in a file in this repo.
+Port 80 is dedicated to `deizzen-ssh-http`; conflicting nginx `listen 80` sites are disabled before certificate issuance. Regular files are preserved with a `.disabled-by-deizzen-<timestamp>` suffix (files from `sites-enabled` are moved into `/etc/nginx/deizzen-disabled/` so nginx does not still load them); conflicting symlinks are unlinked. To restore a saved regular vhost, move it back to its original name/location in `sites-enabled` or `conf.d`, validate with `sudo nginx -t`, then restart nginx. Revisit port-80 ownership before restoring.
 
-1. Sign in at https://expo.dev with the account that should own the project.
-2. Open https://expo.dev/settings/access-tokens (Account settings > Access tokens).
-3. Click **Create token**. Give it a name such as `deizzen-stack-android-github` and copy the token. You see it only once.
-4. Open https://github.com/deizzenmacklein-del/deizzen-stack-android in a browser.
-5. Click **Settings** > **Secrets and variables** > **Actions**.
-6. Under **Repository secrets**, click **New repository secret**.
-7. Name it exactly `EXPO_TOKEN`. Paste the token in **Secret**. Click **Add secret**.
-8. Make sure the repository has the `preview` branch. Push or open a pull request to `preview` to start the workflows.
+Local tunnel checks use loopback and do not depend on router hairpin NAT. External reachability can differ: if the VPS is behind a home router/NAT, forward TCP 80 and TCP 443 from the router's public IP to this host's LAN IP. Verify from a phone on mobile data with `curl -I http://your.domain` and `curl -sI https://your.domain`; WebSocket paths should return `101 Switching Protocols`. Also allow TCP 80/443 in the provider firewall.
 
-The workflows read the token as `${{ secrets.EXPO_TOKEN }}`. No token, key or password is stored in the code.
+## Menu
 
-## GitHub Actions
+    menu
 
-### 1. `Build APK` (`.github/workflows/build-apk.yml`)
+Dashboard shows live VPS data. Main menu: SSH, Trojan, VLESS, VMess, Accounts,
+Server, Bandwidth, Online, Diagnostics, Backup, Settings, Exit.
+Press L for More Actions (HTTP Custom, TLS, Nginx, Xray, Services, Security, Action Directory).
 
-- Runs on a push to `preview` that changes native files (`app.json`, `eas.json`, `package.json`, `package-lock.json`, `assets/**`, `plugins/**`) or manually from **Actions > Build APK > Run workflow**.
-- **Publish a new Release APK on demand:** start **Actions > Build APK > Run workflow** on branch `preview` (profile `preview`) after the latest commit. The new APK embeds the current JS code, so it works on first open with no update.
-- The app shows Version, Build (the Android `versionCode`) and Update ID on the Sign up / Log in screen and in Profile. Bump `expo.version` and `android.versionCode` in `app.json` for each new Release; bump `runtimeVersion` when native code changes.
-- Builds one installable APK with Expo Build (EAS Build, profile `preview`, `buildType: apk`, internal distribution, channel `preview`).
-- Downloads the APK, checks its signature, and attaches it to a GitHub Release tagged `apk-r<runtimeVersion>-<run number>`.
-- First run links the Expo project automatically (`eas init`, `eas update:configure`) and commits `projectId` / `updates.url` back to `app.json` (not a secret).
-- Manual runs can pick the `armeabi-v7a` profile (32-bit APK, same signing key) or the `emulator` profile. The emulator profile builds an x86_64 test APK for the Android emulator and uploads it as a workflow artifact. It does not create a Release.
+## CLI
 
-## APK size, CPU type and signing
+    menu ssh create alice --days 30
+    menu vless create bob --days 30
+    menu backup create --notes "before upgrade"
+    menu config set DOMAIN new.example.com
+    menu expiry run
 
-- `plugins/withAndroidBuild.js` sets the Android build options at prebuild time, so the `android` folder stays generated.
-- The `preview` profile builds only the `arm64-v8a` CPU type (almost all Android phones since 2016). The `emulator` profile builds `x86_64`. The old 4-type APK was 75,267,361 bytes; the arm64-only APK is about 12 MB.
-- Native libraries are compressed in the APK (`expo.useLegacyPackaging=true`), unused resources are removed (`android.enableShrinkResourcesInReleaseBuilds=true`), GIF and WebP support are off, and 3 unused permissions are blocked (`android.blockedPermissions` in `app.json`).
-- Minimum Android version: 7.0 (API 24). Expo SDK 58 / React Native 0.88 do not run on Android 6 or older.
-- APKs are signed with the v2 scheme (Android 7.0 and newer use it). EAS Build keeps the keystore and signs every build with the same key, so an update installs over the old app.
-- The workflow checks the certificate SHA-256 of each new APK (`EXPECTED_CERT_SHA256` in `build-apk.yml`, value `5dfa8847d9c47989cb0605c4fd8858fd1ffae86aa563da69143dde0b27780aa5`) and fails if a build ever uses another key. The value is public and is shown in the Release notes.
-- An installed app from a different key cannot be updated in place. Uninstall the old app first in that case.
+## Update
 
-### 2. `Publish OTA update` (`.github/workflows/update.yml`)
+A plain service restart only reloads the code already installed in `/opt/deizzen-stack` — it does not fetch fixes. To update a running VPS to the latest Deizzen Stack, run:
 
-- Runs on every push to `preview`.
-- Publishes an Expo Update with `eas update --branch preview --platform android` (JS bundle and assets only).
-- Writes `update-manifest.json` (public, no secrets) with the runtime version and update group, and commits it back with `[skip ci]`.
-- If `runtimeVersion` differs from the previous manifest, the job summary says that a new APK is needed, and the "Build APK" workflow publishes it.
+    sudo menu update
 
-## "Check for updates" in the app
+This downloads the latest release from GitHub, copies it into `/opt/deizzen-stack`, restarts `deizzen-ssh-http`, and verifies the SSH-HTTP tunnel. Your config (`/etc/deizzen-stack/stack.conf`), database, accounts and certificates are never touched. Use `sudo menu update --check` to only verify the latest release is reachable, or `--no-restart` to update files without restarting services. After updating, verify with `sudo menu selftest`.
 
-Profile > **Check for updates**:
+## Layout
 
-1. Reads `update-manifest.json` from the `preview` branch.
-2. If the newest update needs a newer native runtime than this APK has, it shows "The newest update needs a newer APK…" and an **Open GitHub Releases** button. It does not download that update.
-3. Otherwise it calls `Updates.checkForUpdateAsync()`. If an update exists, it downloads it with `Updates.fetchUpdateAsync()` and restarts the app with `Updates.reloadAsync()`.
-4. With no update it shows "You have the latest update. Version 1.0.0."
+    install.sh, lib/stack/, bin/menu, tests/smoke.sh, systemd/, docs/
 
-In Expo Go or a development session, updates are disabled, so the app shows that updates work only in the installed APK.
-
-## Mobile data
-
-- The background, glow, chart and brand mark are vector code, not images. The only bitmap is the sample avatar (about 9 KB) plus the icon, adaptive icon and splash icon (a few KB each).
-- Only 4 Poppins font weights (400, 500, 600, 700) are bundled.
-- OTA updates contain only the Android JS bundle, the fonts and the icon font. No source maps, no iOS bundle.
-- The APK for arm64 phones is about 12 MB (the first APK with 4 CPU types was 72 MB).
-- `Runtime` is pinned in `app.json` so Expo Update never sends an incompatible update to an old APK.
-
-## Reference
-
-`deizzenmacklein-del/deizzen-stack` was read only as a reference for naming and protocol names (SSH, Trojan, VLESS, VMess). No code, passwords, tokens, keys or user data were copied from it.
+Status: Phase 1-5 complete. Phase 3b (bandwidth via Xray stats API) deferred until a real Xray runtime is available.
