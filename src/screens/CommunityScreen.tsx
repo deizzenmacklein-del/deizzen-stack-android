@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme, F } from '../theme';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme, F, SP } from '../theme';
 import {
   CommunityPost,
   createCommunityComment,
@@ -9,10 +11,12 @@ import {
   fetchCommunityComments,
   fetchCommunityFeed,
   toggleCommunityLike,
+  describeApiError,
 } from '../api';
-import { describeApiError } from '../api';
 
-export function CommunityScreen({ topInset, token }: { topInset: number; token: string }) {
+// Community: Pulse feed at the top, then the room feed. Chat (DMs + room)
+// opens from the header.
+export function CommunityScreen({ topInset, token, onOpenChat, onOpenPulse }: { topInset: number; token: string; onOpenChat?: () => void; onOpenPulse?: () => void }) {
   const theme = useTheme();
   const styles = makeStyles(theme);
   const [posts, setPosts] = useState<CommunityPost[]>([]);
@@ -94,11 +98,31 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={[styles.head, { paddingTop: topInset + 6 }]}>
-        <Text style={styles.title}>Discover</Text>
-        <Text style={styles.sub}>Community posts, people, and updates.</Text>
+        <Text style={styles.title}>Community</Text>
+        <Text style={styles.sub}>Posts, people, and the members room.</Text>
+        {onOpenChat ? (
+          <Pressable onPress={onOpenChat} accessibilityRole="button" accessibilityLabel="Open messages" style={({ pressed }) => pressed && { opacity: 0.85 }}>
+            <LinearGradient colors={[theme.magenta, theme.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatBtn}>
+              <MaterialCommunityIcons name="message-text" size={17} color="#fff" />
+              <Text style={styles.chatBtnText}>Messages</Text>
+            </LinearGradient>
+          </Pressable>
+        ) : null}
       </View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {/* Pulse — top of Community. Opens the photo feed. */}
+        <Pressable onPress={onOpenPulse} style={({ pressed }) => [styles.pulseCard, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="Open Pulse feed">
+          <View style={styles.pulseRow}>
+            <MaterialCommunityIcons name="pulse" size={26} color={theme.amber} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.pulseTitle}>Pulse</Text>
+              <Text style={styles.pulseBody}>Photos and moments from the community. Tap to open.</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color={theme.textMute} />
+          </View>
+        </Pressable>
+
         <View style={styles.composer}>
           <TextInput
             value={text}
@@ -107,13 +131,14 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
             placeholderTextColor={theme.textMute}
             style={styles.input}
             multiline
+            maxLength={2000}
           />
           <Pressable onPress={submit} disabled={busy || !text.trim()} style={[styles.btn, (busy || !text.trim()) && styles.btnOff]}>
             <Text style={styles.btnText}>{busy ? 'Posting…' : 'Post'}</Text>
           </Pressable>
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {loading ? <ActivityIndicator color={theme.white} style={{ marginTop: 24 }} /> : null}
+        {loading ? <ActivityIndicator color={theme.electric} style={{ marginTop: 24 }} /> : null}
         {!loading && posts.length === 0 ? <Text style={styles.empty}>No posts yet. Be the first.</Text> : null}
         {posts.map((p) => (
           <View key={p.id} style={styles.card}>
@@ -121,11 +146,11 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
             <Text style={styles.time}>{p.created_at}</Text>
             <Text style={styles.body}>{p.text}</Text>
             <View style={styles.actions}>
-              <Pressable onPress={() => like(p.id)} style={styles.action}>
+              <Pressable onPress={() => like(p.id)} style={styles.action} accessibilityRole="button" accessibilityLabel={p.liked ? 'Unlike' : 'Like'}>
                 <Text style={[styles.actionText, p.liked && styles.liked]}>{p.liked ? '♥' : '♡'} {p.like_count}</Text>
               </Pressable>
-              <Pressable onPress={() => toggleComments(p.id)} style={styles.action}>
-                <Text style={styles.actionText}>💬 {p.comment_count}</Text>
+              <Pressable onPress={() => toggleComments(p.id)} style={styles.action} accessibilityRole="button" accessibilityLabel="Comments">
+                <Text style={styles.actionText}>{p.comment_count} replies</Text>
               </Pressable>
             </View>
             {openComments === p.id ? (
@@ -140,11 +165,12 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
                   <TextInput
                     value={commentText}
                     onChangeText={setCommentText}
-                    placeholder="Write a comment..."
+                    placeholder="Write a reply..."
                     placeholderTextColor={theme.textMute}
                     style={styles.commentInput}
+                    maxLength={1000}
                   />
-                  <Pressable onPress={() => sendComment(p.id)} style={styles.commentBtn}>
+                  <Pressable onPress={() => sendComment(p.id)} style={styles.commentBtn} accessibilityRole="button" accessibilityLabel="Send reply">
                     <Text style={styles.btnText}>Send</Text>
                   </Pressable>
                 </View>
@@ -160,13 +186,19 @@ export function CommunityScreen({ topInset, token }: { topInset: number; token: 
 
 function makeStyles(theme: ReturnType<typeof useTheme>) {
   return StyleSheet.create({
-  safe: { flex: 1, backgroundColor: theme.bgDeep },
-  head: { paddingHorizontal: 16, paddingBottom: 8 },
+  safe: { flex: 1, backgroundColor: 'transparent' },
+  head: { paddingHorizontal: SP.lg, paddingBottom: SP.sm },
   title: { fontFamily: F.b, fontSize: 22, color: theme.white },
   sub: { fontFamily: F.r, fontSize: 12, color: theme.textDim, marginTop: 2 },
+  chatBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: 10, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  chatBtnText: { color: '#fff', fontFamily: F.s, fontSize: 12.5 },
   scroll: { flex: 1 },
-  content: { padding: 16, paddingBottom: 120 },
-  composer: { backgroundColor: theme.bgSurface, borderRadius: 16, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: theme.cardBorder[1] },
+  content: { padding: SP.lg, paddingBottom: 120 },
+  pulseCard: { borderRadius: 16, padding: SP.md, marginBottom: SP.lg, borderWidth: 1, borderColor: 'rgba(255,177,61,0.35)', backgroundColor: theme.isDark ? 'rgba(255,177,61,0.08)' : 'rgba(255,177,61,0.12)' },
+  pulseRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pulseTitle: { fontFamily: F.s, fontSize: 14, color: theme.white },
+  pulseBody: { fontFamily: F.r, fontSize: 12, lineHeight: 17, color: theme.textDim, marginTop: 2 },
+  composer: { backgroundColor: theme.bgSurface, borderRadius: 16, padding: SP.md, marginBottom: SP.lg, borderWidth: 1, borderColor: theme.cardBorder[1] },
   input: { color: theme.white, fontFamily: F.r, fontSize: 14, minHeight: 60, textAlignVertical: 'top' },
   btn: { alignSelf: 'flex-end', marginTop: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, backgroundColor: theme.primary },
   btnOff: { opacity: 0.5 },

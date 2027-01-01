@@ -12,10 +12,10 @@ import {
 } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme, F } from '../theme';
+import { AURORA, useTheme, F } from '../theme';
 import { useAuthScroll } from './AuthCard';
 
-const GLOW = ['#35E2FF', '#4F8CFF', '#A05CFF', '#FF5FA2', '#35E2FF'];
+const GLOW = [...AURORA, AURORA[0]] as string[];
 
 function FocusGlow({ active, radius, children }: { active: boolean; radius: number; children: React.ReactNode }) {
   const spin = useRef(new Animated.Value(0)).current;
@@ -39,7 +39,7 @@ function FocusGlow({ active, radius, children }: { active: boolean; radius: numb
           <LinearGradient colors={GLOW as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={glowStyles.gradient} />
         </Animated.View>
       ) : null}
-      <View style={[glowStyles.inner, { borderRadius: radius - 2, borderColor: active ? 'transparent' : 'rgba(110,190,255,0.45)', backgroundColor: active ? 'rgba(6,24,58,0.86)' : 'rgba(5,18,46,0.78)' }]}>
+      <View style={[glowStyles.inner, { borderRadius: radius - 2, borderColor: active ? 'transparent' : 'rgba(232,85,109,0.4)', backgroundColor: active ? 'rgba(30,12,38,0.9)' : 'rgba(22,10,30,0.82)' }]}>
         {children}
       </View>
     </View>
@@ -48,7 +48,7 @@ function FocusGlow({ active, radius, children }: { active: boolean; radius: numb
 
 const glowStyles = StyleSheet.create({
   wrap: { padding: 2, overflow: 'hidden' },
-  wrapActive: { shadowColor: '#8B5CF6', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  wrapActive: { shadowColor: '#F0399C', shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   spin: { position: 'absolute', top: -60, left: -60, right: -60, bottom: -60 },
   gradient: { flex: 1 },
   inner: { borderWidth: 1.4, overflow: 'hidden' },
@@ -111,7 +111,7 @@ export const Field = forwardRef<React.ComponentRef<typeof TextInput>, FieldProps
             autoComplete={autoComplete}
             textContentType={textContentType}
             editable={editable}
-            selectionColor="#5CB6FF"
+            selectionColor="#F0399C"
             style={[styles.input, isPassword && styles.inputWithEye]}
             accessibilityLabel={label}
             returnKeyType={returnKeyType}
@@ -166,7 +166,7 @@ export function PrimaryButton({
       style={({ pressed }) => [styles.primaryPress, off && styles.off, pressed && !off && styles.pressed]}
     >
       <LinearGradient
-        colors={['#4FB4FF', '#1F6BFF', '#0F3FD8']}
+        colors={[theme.magenta, theme.primary, '#8B2FB8']}
         start={{ x: 0.1, y: 0 }}
         end={{ x: 0.9, y: 1 }}
         style={styles.primary}
@@ -257,7 +257,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>) {
     height: 48,
     borderRadius: 14,
     borderWidth: 1.4,
-    borderColor: '#A9E1FF',
+    borderColor: 'rgba(255,214,224,0.85)',
   },
   primaryText: { fontFamily: F.s, fontSize: 14.5, color: theme.white },
   primaryTextBusy: { marginLeft: 8 },
@@ -269,11 +269,11 @@ function makeStyles(theme: ReturnType<typeof useTheme>) {
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.2,
-    borderColor: 'rgba(110,190,255,0.45)',
-    backgroundColor: 'rgba(31,107,255,0.14)',
+    borderColor: 'rgba(232,85,109,0.45)',
+    backgroundColor: 'rgba(240,57,156,0.12)',
   },
   secondaryText: { fontFamily: F.s, fontSize: 14, color: theme.white },
-  link: { fontFamily: F.m, fontSize: 13.5, color: theme.cyan, textAlign: 'center', marginTop: 16 },
+  link: { fontFamily: F.m, fontSize: 13.5, color: theme.electric, textAlign: 'center', marginTop: 16 },
   error: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: '#FFB454', marginTop: 12, alignSelf: 'stretch' },
   off: { opacity: 0.45 },
   pressed: { transform: [{ scale: 0.985 }], opacity: 0.96 },

@@ -15,7 +15,7 @@ import {
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GlowCard } from './GlowCard';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme, F } from '../theme';
+import { AURORA, useTheme, F } from '../theme';
 
 export function Card({ children, style, contentStyle }: { children: React.ReactNode; style?: any; contentStyle?: any }) {
   const theme = useTheme();
@@ -140,16 +140,16 @@ export function Btn({
   const k = makeK(theme);
   const off = busy || disabled;
   const colors: Record<string, string> = {
-    primary: '#1F6BFF',
-    ghost: 'rgba(31,107,255,0.18)',
-    danger: 'rgba(255,59,78,0.16)',
-    small: 'rgba(31,107,255,0.22)',
+    primary: '#D63D57',
+    ghost: 'rgba(232,85,109,0.16)',
+    danger: 'rgba(255,77,94,0.16)',
+    small: 'rgba(232,85,109,0.22)',
   };
   const borders: Record<string, string> = {
-    primary: '#A9E1FF',
-    ghost: 'rgba(110,190,255,0.55)',
-    danger: 'rgba(255,59,78,0.6)',
-    small: 'rgba(110,190,255,0.5)',
+    primary: 'rgba(255,214,224,0.85)',
+    ghost: 'rgba(232,85,109,0.5)',
+    danger: 'rgba(255,77,94,0.6)',
+    small: 'rgba(240,57,156,0.5)',
   };
   const textColor = kind === 'danger' ? theme.red : theme.white;
   return (
@@ -192,13 +192,13 @@ function KFocusGlow({ active, radius, children }: { active: boolean; radius: num
   }, [active, spin]);
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   return (
-    <View style={{ borderRadius: radius, padding: 2, overflow: 'hidden', ...(active ? { shadowColor: '#8B5CF6', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 } : {}) }}>
+    <View style={{ borderRadius: radius, padding: 2, overflow: 'hidden', ...(active ? { shadowColor: '#F0399C', shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 } : {}) }}>
       {active ? (
         <Animated.View style={{ position: 'absolute', top: -60, left: -60, right: -60, bottom: -60, transform: [{ rotate }] }}>
-          <LinearGradient colors={['#35E2FF', '#4F8CFF', '#A05CFF', '#FF5FA2', '#35E2FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />
+          <LinearGradient colors={[...AURORA, AURORA[0]] as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />
         </Animated.View>
       ) : null}
-      <View style={{ borderRadius: radius - 1, borderWidth: 1.4, borderColor: active ? 'transparent' : 'rgba(110,190,255,0.45)', backgroundColor: active ? 'rgba(6,24,58,0.86)' : 'rgba(5,18,46,0.78)', overflow: 'hidden' }}>
+      <View style={{ borderRadius: radius - 1, borderWidth: 1.4, borderColor: active ? 'transparent' : 'rgba(232,85,109,0.4)', backgroundColor: active ? 'rgba(30,12,38,0.9)' : 'rgba(22,10,30,0.82)', overflow: 'hidden' }}>
         {children}
       </View>
     </View>
@@ -235,7 +235,7 @@ export function Input({
   const [focused, setFocused] = React.useState(false);
   const [show, setShow] = React.useState(false);
   const isPassword = !!secure;
-  const borderColor = focused ? '#7B7CFF' : 'rgba(110,190,255,0.4)';
+  const borderColor = focused ? theme.magenta : 'rgba(232,85,109,0.35)';
   return (
     <View style={{ marginBottom: 10 }}>
       <Text style={k.inputLabel}>{label}</Text>
@@ -350,11 +350,11 @@ export function makeK(theme: ReturnType<typeof useTheme>) {
     alignItems: 'center',
     paddingVertical: 9,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(120,170,255,0.22)',
+    borderBottomColor: 'rgba(232,85,109,0.22)',
   },
   rowLabel: { fontFamily: F.r, fontSize: 13.5, color: theme.textDim, flexShrink: 0, marginRight: 8 },
   rowValue: { fontFamily: F.s, fontSize: 13.5, color: theme.white, flex: 1, textAlign: 'right' },
-  mono: { fontFamily: F.r, fontSize: 12, color: '#D8ECFF' },
+  mono: { fontFamily: F.r, fontSize: 12, color: '#FFD8E2' },
   btn: {
     minHeight: 46,
     borderRadius: 13,
@@ -376,7 +376,7 @@ export function makeK(theme: ReturnType<typeof useTheme>) {
     borderRadius: 12,
     borderWidth: 1.2,
     borderColor: 'rgba(110,190,255,0.4)',
-    backgroundColor: 'rgba(5,18,46,0.65)',
+    backgroundColor: 'rgba(22,10,30,0.65)',
     paddingHorizontal: 12,
     fontFamily: F.r,
     fontSize: 14,
@@ -388,15 +388,15 @@ export function makeK(theme: ReturnType<typeof useTheme>) {
     paddingVertical: 7,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(110,190,255,0.4)',
-    backgroundColor: 'rgba(9,28,64,0.6)',
+    borderColor: 'rgba(232,85,109,0.4)',
+    backgroundColor: 'rgba(26,12,36,0.6)',
   },
-  chipOn: { backgroundColor: '#1F6BFF', borderColor: '#A9E1FF' },
+  chipOn: { backgroundColor: theme.primary, borderColor: 'rgba(255,214,224,0.85)' },
   chipText: { fontFamily: F.m, fontSize: 12.5, color: theme.textDim },
   error: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: '#FFB454', marginTop: 8, marginBottom: 4 },
   notice: { fontFamily: F.r, fontSize: 12.5, lineHeight: 18, marginTop: 8, marginBottom: 4 },
   empty: { fontFamily: F.r, fontSize: 13.5, color: theme.textMute, textAlign: 'center', paddingVertical: 18 },
-  bar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(120,170,255,0.2)', overflow: 'hidden', marginTop: 5 },
-  barFill: { height: 8, borderRadius: 4, backgroundColor: theme.cyan },
+  bar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(232,85,109,0.2)', overflow: 'hidden', marginTop: 5 },
+  barFill: { height: 8, borderRadius: 4, backgroundColor: theme.electric },
   });
 }
