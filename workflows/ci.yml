@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Compile all Python modules
+        run: python3 -m py_compile lib/stack/*.py bin/menu tests/test_suite.py tests/paid_flow_tests.py tests/admin_features_tests.py
+
+      - name: Syntax-check shell scripts
+        run: bash -n install.sh tests/smoke.sh
+
+      - name: Reject foreign brand names and hardcoded hosts
+        run: |
+          if grep -rniE 'godslov[e]|ispbandi[t]|neverbandi[t]' lib bin install.sh tests docs README.md CHANGELOG.md 2>/dev/null; then
+            echo "ERROR: foreign brand name found in repository" >&2
+            exit 1
+          fi
+          echo "OK: no foreign brand names"
+
+      - name: Install QR decoder and image library for tests
+        run: python3 -m pip install --disable-pip-version-check pillow==13.0.0 zxing-cpp==3.2.2
+
+      - name: Run test suite
+        run: python3 tests/test_suite.py
