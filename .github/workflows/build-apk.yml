@@ -82,6 +82,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: TypeScript validation
+        run: npm run typecheck
+
+      - name: Android production bundle smoke test
+        run: npm run export
+
       - name: Link Expo project (first run only)
         run: |
           if ! node -e 'const a=require("./app.json");process.exit(a.expo.extra?.eas?.projectId?0:1)'; then
