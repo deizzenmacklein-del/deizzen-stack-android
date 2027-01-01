@@ -48,6 +48,9 @@ type Overlay =
   | { kind: 'account'; id: number; backTo?: 'admin' }
   | { kind: 'admin' }
   | { kind: 'notifications' }
+  | { kind: 'chat' }
+  | { kind: 'pulse' }
+  | { kind: 'servers' }
   | { kind: 'info'; topic: InfoTopic };
 
 function importMessage(me: MeData): string {
@@ -318,6 +321,12 @@ function Root() {
     );
   } else if (overlay?.kind === 'notifications') {
     screen = <NotificationsScreen topInset={topInset} token={token} onBack={() => { setOverlay(null); refresh(); }} />;
+  } else if (overlay?.kind === 'chat') {
+    screen = <ChatScreen topInset={topInset} token={token} onReadChange={refresh} onBack={() => { setOverlay(null); refresh(); }} />;
+  } else if (overlay?.kind === 'pulse') {
+    screen = <PulseScreen topInset={topInset} token={token} onBack={() => { setOverlay(null); refresh(); }} />;
+  } else if (overlay?.kind === 'servers') {
+    screen = <ServersScreen topInset={topInset} token={token} onBack={() => setOverlay(null)} />;
   } else if (overlay?.kind === 'info') {
     screen = <InfoScreen topInset={topInset} topic={overlay.topic} onBack={() => setOverlay(null)} />;
   } else if (tab === 'home') {
@@ -349,11 +358,11 @@ function Root() {
       />
     );
   } else if (tab === 'community' || tab === 'discover') {
-    screen = <CommunityScreen topInset={topInset} token={token} />;
+    screen = <CommunityScreen topInset={topInset} token={token} onOpenChat={() => setOverlay({ kind: 'chat' })} onOpenPulse={() => setOverlay({ kind: 'pulse' })} />;
   } else if (tab === 'chat' || tab === 'messages') {
     screen = <ChatScreen topInset={topInset} token={token} onReadChange={refresh} />;
   } else if (tab === 'pulse') {
-    screen = <PulseScreen topInset={topInset} />;
+    screen = <PulseScreen topInset={topInset} token={token} />;
   } else if (tab === 'create' || tab === 'plus') {
     screen = (
       <CreateScreen
@@ -514,8 +523,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.4,
-    borderColor: '#A9E1FF',
-    backgroundColor: '#1F6BFF',
+    borderColor: 'rgba(255,177,142,0.7)',
+    backgroundColor: '#E8556D',
   },
   retryText: { fontFamily: F.s, fontSize: 14.5, color: C.white },
 });
